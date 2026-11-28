@@ -217,7 +217,7 @@
 
     async function cargarDatos() {
       const cache = localStorage.getItem("crm_db");
-      if (cache) { DB = JSON.parse(cache); procesarDB(); }
+      if (cache) { DB = JSON.parse(cache); await procesarDB(); }
       
       if (navigator.onLine) {
         try {
@@ -226,7 +226,7 @@
           if (json.status === "ok") {
             DB = json.data;
             localStorage.setItem("crm_db", JSON.stringify(DB));
-            procesarDB();
+            await procesarDB();
           }
         } catch (e) { console.log("Modo local activo"); }
       }
@@ -237,17 +237,32 @@
       if (!tasaBCVActual) return alert("Aún no se ha cargado la tasa BCV.");
       if (usuarioActual.Rol !== "ADMIN") return alert("Solo el administrador puede actualizar tasas.");
       const factorBsPorPeso = (tasaBCVActual / tasasObj.USD).toFixed(4);
-      if (confirm(`Tasa Oficial BCV (Próximo día hábil): ${tasaBCVActual} Bs/$\nCon tu dólar a $${tasasObj.USD} COP, el factor es ${factorBsPorPeso} Bs por cada Peso.\n\n¿Aplicar ahora?`)) {
+      if (confirm(`Tasa Oficial BCV: ${tasaBCVActual} Bs/$\nCon tu dólar a $${tasasObj.USD} COP, el factor es ${factorBsPorPeso} Bs por cada Peso.\n\n¿Aplicar ahora?`)) {
         document.getElementById("cfg-ves").value = factorBsPorPeso;
         guardarTasas();
       }
     }
 
-    function procesarDB() {
+    async function procesarDB() {
+      const badge = document.getElementById("bcv-badge");
       if (DB.bcv && Number(DB.bcv) > 0) {
         tasaBCVActual = Number(DB.bcv).toFixed(2);
-        document.getElementById("bcv-badge").innerText = `🏦 BCV Oficial: ${tasaBCVActual} Bs/$`;
+        badge.innerText = `🏦 BCV Oficial: ${tasaBCVActual} Bs/$`;
+      } else {
+        try {
+          const res = await fetch("https://ve.dolarapi.com/v1/dolares/oficial");
+          const data = await res.json();
+          if (data.promedio) {
+            tasaBCVActual = Number(data.promedio).toFixed(2);
+            badge.innerText = `🏦 BCV: ${tasaBCVActual} Bs/$`;
+          } else {
+            badge.innerText = "🏦 BCV: Manual";
+          }
+        } catch (e) {
+          badge.innerText = "🏦 BCV: Sin red";
+        }
       }
+
       DB.tasas.forEach(t => tasasObj[t.Moneda] = Number(t.Tasa_Respecto_COP));
       document.getElementById("cfg-usd").value = tasasObj.USD || 4200;
       document.getElementById("cfg-ves").value = tasasObj.VES || 3;
@@ -422,7 +437,7 @@
       carrito = [];
       document.getElementById("inp-ajuste").value = 0;
       renderCarrito();
-      procesarDB();
+      await procesarDB();
 
       if (navigator.onLine) {
         fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "guardar_venta", venta }) });
