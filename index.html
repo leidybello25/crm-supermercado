@@ -8,8 +8,6 @@
     :root { --primary: #111827; --accent: #f59e0b; --bg: #f3f4f6; --card: #ffffff; --text: #1f2937; --green: #10b981; --red: #ef4444; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
-    
-    /* Login */
     #login-screen { display: flex; justify-content: center; align-items: center; height: 100vh; background: var(--primary); }
     .login-box { background: var(--card); padding: 2rem; border-radius: 12px; width: 320px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
     .login-box h2 { margin-top: 0; color: var(--primary); }
@@ -19,21 +17,17 @@
     .btn-dark { background: var(--primary); color: #fff; }
     .btn-green { background: var(--green); color: #fff; }
     .btn-red { background: var(--red); color: #fff; }
-
-    /* Navbar */
     header { background: var(--primary); color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     .nav-tabs button { background: transparent; color: #d1d5db; border: none; padding: 8px 14px; cursor: pointer; font-weight: bold; border-radius: 6px; }
     .nav-tabs button.active { background: var(--accent); color: #000; }
-    .status-bar { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; }
-    .badge { padding: 4px 8px; border-radius: 12px; font-weight: bold; }
+    .status-bar { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; flex-wrap: wrap; }
+    .badge { padding: 4px 10px; border-radius: 12px; font-weight: bold; }
     .online { background: var(--green); color: #fff; }
     .offline { background: var(--red); color: #fff; }
-
-    /* Views */
+    .bcv-badge { background: #1e3a8a; color: #fff; cursor: pointer; border: 1px solid #3b82f6; transition: 0.2s; }
+    .bcv-badge:hover { background: #1d4ed8; }
     .view { display: none; padding: 20px; max-width: 1400px; margin: auto; }
     .view.active { display: block; }
-
-    /* POS Layout */
     .pos-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
     @media(max-width: 900px) { .pos-grid { grid-template-columns: 1fr; } }
     .search-bar { width: 100%; padding: 12px; font-size: 1.1rem; border: 2px solid var(--primary); border-radius: 8px; margin-bottom: 15px; }
@@ -44,8 +38,6 @@
     .prod-card .title { font-weight: bold; font-size: 0.9rem; margin: 6px 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .prod-card .price { color: var(--green); font-weight: bold; font-size: 0.95rem; }
     .prod-card .tag { font-size: 0.7rem; background: #e5e7eb; padding: 2px 6px; border-radius: 4px; }
-
-    /* Cart */
     .cart-box { background: var(--card); padding: 15px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); display: flex; flex-direction: column; height: 80vh; }
     .cart-items { flex: 1; overflow-y: auto; border-bottom: 1px solid #e5e7eb; }
     .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed #e5e7eb; font-size: 0.9rem; }
@@ -54,22 +46,16 @@
     .row-flex { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; }
     .row-flex input, .row-flex select { padding: 6px; border: 1px solid #d1d5db; border-radius: 6px; width: 140px; text-align: right; }
     .total-big { font-size: 1.5rem; font-weight: bold; color: var(--primary); }
-
-    /* Cards & Forms */
     .panel { background: var(--card); padding: 20px; border-radius: 10px; margin-bottom: 20px; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
     .form-grid input, .form-grid select { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; }
     table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; }
     th, td { padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: left; }
     th { background: #f9fafb; }
-
-    /* Stats */
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 20px; }
     .stat-card { background: var(--card); padding: 20px; border-radius: 10px; border-left: 5px solid var(--accent); }
     .stat-card h4 { margin: 0 0 8px; color: #6b7280; font-size: 0.9rem; }
     .stat-card .val { font-size: 1.6rem; font-weight: bold; }
-
-    /* Thermal Print */
     #ticket-print { display: none; }
     @media print {
       body * { visibility: hidden; }
@@ -101,6 +87,7 @@
         <button class="admin-only" onclick="cambiarVista('config', this)">⚙️ Tasas y Usuarios</button>
       </div>
       <div class="status-bar">
+        <span id="bcv-badge" class="badge bcv-badge" onclick="aplicarTasaBCV()" title="Clic para calcular y aplicar tasa BCV">🏦 BCV: Cargando...</span>
         <span id="net-status" class="badge online">En línea</span>
         <button id="btn-sync" class="btn" style="width:auto; padding:4px 10px; display:none;" onclick="sincronizarOffline()">🔄 Sincronizar (<span id="off-count">0</span>)</button>
         <span id="user-display"></span>
@@ -165,7 +152,7 @@
           <input type="number" id="prod-stock" placeholder="Stock inicial">
           <input type="file" id="prod-foto" accept="image/*">
         </div>
-        <button class="btn" style="margin-top:15px; max-width:250px;" onclick="guardarProducto()" id="btn-save-prod">💾 Guardar Producto</button>
+        <button type="button" class="btn" style="margin-top:15px; max-width:250px;" onclick="guardarProducto()" id="btn-save-prod">💾 Guardar Producto</button>
       </div>
 
       <div class="panel">
@@ -197,9 +184,9 @@
     <!-- VISTA CONFIG -->
     <div id="view-config" class="view">
       <div class="panel" style="max-width:500px;">
-        <h3>Tasas de Cambio (Respecto a 1 USD / 1 VES en COP)</h3>
-        <div class="row-flex"><span>1 Dólar (USD) equivale a COP:</span><input type="number" id="cfg-usd"></div>
-        <div class="row-flex"><span>1 Bolívar (VES) equivale a COP:</span><input type="number" id="cfg-ves"></div>
+        <h3>Tasas de Cambio</h3>
+        <div class="row-flex"><span>1 Dólar (USD) en Pesos (Divide):</span><input type="number" step="any" id="cfg-usd"></div>
+        <div class="row-flex"><span>Factor Bolívares (Multiplica):</span><input type="number" step="any" id="cfg-ves"></div>
         <button class="btn" style="margin-top:10px;" onclick="guardarTasas()">Actualizar Tasas</button>
       </div>
 
@@ -223,10 +210,11 @@
     let DB = { productos: [], ventas: [], usuarios: [], tasas: [] };
     let usuarioActual = null;
     let carrito = [];
-    let tasasObj = { COP: 1, USD: 4200, VES: 100 };
+    let tasasObj = { COP: 1, USD: 4200, VES: 3 };
+    let tasaBCVActual = 0;
 
-    // Cargar datos iniciales (Online o Caché)
     async function cargarDatos() {
+      obtenerTasaBCV();
       const cache = localStorage.getItem("crm_db");
       if (cache) { DB = JSON.parse(cache); procesarDB(); }
       
@@ -239,21 +227,42 @@
             localStorage.setItem("crm_db", JSON.stringify(DB));
             procesarDB();
           }
-        } catch (e) { console.log("Usando modo local"); }
+        } catch (e) { console.log("Modo local activo"); }
       }
       actualizarEstadoRed();
+    }
+
+    async function obtenerTasaBCV() {
+      try {
+        const res = await fetch("https://ve.dolarapi.com/v1/dolares/oficial");
+        const data = await res.json();
+        tasaBCVActual = Number(data.promedio).toFixed(2);
+        document.getElementById("bcv-badge").innerText = `🏦 BCV: ${tasaBCVActual} Bs/$`;
+      } catch (e) {
+        document.getElementById("bcv-badge").innerText = "🏦 BCV: Sin red";
+      }
+    }
+
+    function aplicarTasaBCV() {
+      if (!tasaBCVActual) return alert("Aún no se ha cargado la tasa BCV.");
+      if (usuarioActual.Rol !== "ADMIN") return alert("Solo el administrador puede actualizar tasas.");
+      const factorBsPorPeso = (tasaBCVActual / tasasObj.USD).toFixed(4);
+      if (confirm(`Tasa Oficial BCV: ${tasaBCVActual} Bs/$\nCon tu dólar a $${tasasObj.USD} COP, el factor es ${factorBsPorPeso} Bs por cada Peso.\n\n¿Deseas aplicar este factor ahora?`)) {
+        document.getElementById("cfg-ves").value = factorBsPorPeso;
+        guardarTasas();
+      }
     }
 
     function procesarDB() {
       DB.tasas.forEach(t => tasasObj[t.Moneda] = Number(t.Tasa_Respecto_COP));
       document.getElementById("cfg-usd").value = tasasObj.USD || 4200;
-      document.getElementById("cfg-ves").value = tasasObj.VES || 100;
+      document.getElementById("cfg-ves").value = tasasObj.VES || 3;
       renderPOS(DB.productos);
       renderInventario();
       renderEstadisticas();
+      recalcularTotal();
     }
 
-    // Sesión
     function iniciarSesion() {
       const u = document.getElementById("log-user").value.trim();
       const p = document.getElementById("log-pass").value.trim();
@@ -283,7 +292,6 @@
       btn.classList.add("active");
     }
 
-    // POS y Escáner
     function renderPOS(lista) {
       const grid = document.getElementById("pos-products");
       grid.innerHTML = lista.map(p => `
@@ -382,10 +390,10 @@
       
       let totalFinal = totalCOP;
       if (moneda === "USD") totalFinal = (totalCOP / tasasObj.USD).toFixed(2);
-      if (moneda === "VES") totalFinal = (totalCOP / tasasObj.VES).toFixed(2);
+      if (moneda === "VES") totalFinal = (totalCOP * tasasObj.VES).toFixed(2);
 
       document.getElementById("lbl-subtotal").innerText = "$" + Math.round(subtotal).toLocaleString();
-      document.getElementById("lbl-total").innerText = `${moneda === 'COP' ? '$' + Math.round(totalFinal).toLocaleString() : totalFinal} ${moneda}`;
+      document.getElementById("lbl-total").innerText = `${moneda === 'COP' ? '$' + Math.round(totalFinal).toLocaleString() : Number(totalFinal).toLocaleString()} ${moneda}`;
       return { subtotal, ajuste, totalCOP, moneda, totalFinal };
     }
 
@@ -404,7 +412,6 @@
         totalMoneda: calc.totalFinal
       };
 
-      // Descontar stock local
       venta.items.forEach(it => {
         const p = DB.productos.find(x => String(x.Codigo) === String(it.codigo));
         if (p) p.Stock = Math.max(0, Number(p.Stock) - it.cantidad);
@@ -419,7 +426,7 @@
       procesarDB();
 
       if (navigator.onLine) {
-        fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "guardar_venta", venta }) });
+        fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "guardar_venta", venta }) });
       } else {
         const cola = JSON.parse(localStorage.getItem("crm_offline_ventas") || "[]");
         cola.push(venta);
@@ -441,7 +448,6 @@
       window.print();
     }
 
-    // Inventario y Fotos
     function renderInventario() {
       document.getElementById("inv-table").innerHTML = DB.productos.map(p => `
         <tr>
@@ -454,44 +460,74 @@
       `).join("");
     }
 
+    function comprimirImagen(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (e) => {
+          const img = new Image();
+          img.src = e.target.result;
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const maxW = 400;
+            const scale = maxW / img.width;
+            canvas.width = maxW;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.7));
+          };
+        };
+      });
+    }
+
     async function guardarProducto() {
+      const cod = document.getElementById("prod-cod").value.trim();
+      const nom = document.getElementById("prod-nom").value.trim();
+      if (!cod || !nom) return alert("Escribe al menos el código y el nombre del producto");
+
       const btn = document.getElementById("btn-save-prod");
       btn.innerText = "Guardando..."; btn.disabled = true;
 
-      const fileInput = document.getElementById("prod-foto");
-      let fotoBase64 = "";
-      if (fileInput.files.length > 0) {
-        fotoBase64 = await toBase64(fileInput.files[0]);
-      }
+      try {
+        const fileInput = document.getElementById("prod-foto");
+        let fotoBase64 = "";
+        if (fileInput.files.length > 0) {
+          fotoBase64 = await comprimirImagen(fileInput.files[0]);
+        }
 
-      const prod = {
-        codigo: document.getElementById("prod-cod").value.trim(),
-        nombre: document.getElementById("prod-nom").value.trim(),
-        tipo: document.getElementById("prod-tipo").value,
-        precioUnidad: Number(document.getElementById("prod-puni").value),
-        precioMayor: Number(document.getElementById("prod-pmay").value) || 0,
-        minMayor: Number(document.getElementById("prod-min").value) || 0,
-        stock: Number(document.getElementById("prod-stock").value) || 0,
-        fotoBase64: fotoBase64
-      };
+        const prod = {
+          codigo: cod,
+          nombre: nom,
+          tipo: document.getElementById("prod-tipo").value,
+          precioUnidad: Number(document.getElementById("prod-puni").value) || 0,
+          precioMayor: Number(document.getElementById("prod-pmay").value) || 0,
+          minMayor: Number(document.getElementById("prod-min").value) || 0,
+          stock: Number(document.getElementById("prod-stock").value) || 0,
+          fotoBase64: fotoBase64
+        };
 
-      const res = await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "guardar_producto", producto: prod }) });
-      const json = await res.json();
-      if (json.status === "ok") {
-        alert("Producto guardado");
-        cargarDatos();
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "guardar_producto", producto: prod })
+        });
+        const json = await res.json();
+        if (json.status === "ok") {
+          alert("✅ Producto guardado correctamente");
+          document.querySelectorAll("#view-inventario input").forEach(i => i.value = "");
+          await cargarDatos();
+        } else {
+          alert("Error del servidor: " + json.message);
+        }
+      } catch (err) {
+        alert("Error al conectar con Google Sheets: " + err.message);
+      } finally {
+        btn.innerText = "💾 Guardar Producto";
+        btn.disabled = false;
       }
-      btn.innerText = "💾 Guardar Producto"; btn.disabled = false;
     }
 
-    const toBase64 = file => new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = error => reject(error);
-    });
-
-    // Estadísticas
     function renderEstadisticas() {
       const hoyStr = new Date().toISOString().slice(0, 10);
       const ahora = Date.now();
@@ -524,12 +560,11 @@
       `).join("");
     }
 
-    // Config
     async function guardarTasas() {
       const usd = document.getElementById("cfg-usd").value;
       const ves = document.getElementById("cfg-ves").value;
-      await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "actualizar_tasas", usd, ves }) });
-      alert("Tasas actualizadas");
+      await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "actualizar_tasas", usd, ves }) });
+      alert("✅ Tasas actualizadas");
       cargarDatos();
     }
 
@@ -537,12 +572,11 @@
       const usuario = document.getElementById("new-u").value;
       const clave = document.getElementById("new-p").value;
       const rol = document.getElementById("new-r").value;
-      await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "guardar_usuario", usuario, clave, rol }) });
-      alert("Usuario creado");
+      await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "guardar_usuario", usuario, clave, rol }) });
+      alert("✅ Usuario creado");
       cargarDatos();
     }
 
-    // Offline Sync
     function actualizarEstadoRed() {
       const badge = document.getElementById("net-status");
       const cola = JSON.parse(localStorage.getItem("crm_offline_ventas") || "[]");
@@ -558,10 +592,10 @@
     async function sincronizarOffline() {
       const cola = JSON.parse(localStorage.getItem("crm_offline_ventas") || "[]");
       for (let venta of cola) {
-        await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "guardar_venta", venta }) });
+        await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "guardar_venta", venta }) });
       }
       localStorage.removeItem("crm_offline_ventas");
-      alert("Ventas sincronizadas con la nube");
+      alert("✅ Ventas sincronizadas");
       cargarDatos();
     }
 
