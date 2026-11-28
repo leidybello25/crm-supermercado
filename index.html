@@ -17,6 +17,7 @@
     .btn-dark { background: var(--primary); color: #fff; }
     .btn-green { background: var(--green); color: #fff; }
     .btn-red { background: var(--red); color: #fff; }
+    .btn-sm { padding: 5px 9px; font-size: 0.8rem; width: auto; border-radius: 4px; border: none; cursor: pointer; font-weight: bold; }
     header { background: var(--primary); color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     .nav-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
     .nav-tabs button { background: transparent; color: #d1d5db; border: none; padding: 8px 12px; cursor: pointer; font-weight: bold; border-radius: 6px; font-size: 0.88rem; }
@@ -50,8 +51,10 @@
     .row-flex input, .row-flex select { padding: 6px; border: 1px solid #d1d5db; border-radius: 6px; width: 175px; text-align: right; }
     .total-big { font-size: 1.5rem; font-weight: bold; color: var(--primary); }
     .panel { background: var(--card); padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+    .panel-edit-active { border: 2px solid var(--accent); background: #fffbeb; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-    .form-grid input, .form-grid select { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; }
+    .field-group label { display: block; font-size: 0.75rem; font-weight: bold; color: #4b5563; margin-bottom: 3px; }
+    .form-grid input, .form-grid select { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; }
     table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; overflow-x: auto; display: block; }
     @media(min-width: 768px) { table { display: table; } }
     th, td { padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: left; }
@@ -150,7 +153,7 @@
       </div>
     </div>
 
-    <!-- VISTA GASTOS (PERMITIDO PARA CAJERO Y ADMIN) -->
+    <!-- VISTA GASTOS -->
     <div id="view-gastos" class="view">
       <div class="panel" style="max-width:700px;">
         <h3>💸 Registrar Gasto / Pago de Factura</h3>
@@ -184,7 +187,7 @@
     <div id="view-arqueo" class="view">
       <div class="panel">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <h3 style="margin:0;">🧮 Arqueo y Cierre de Caja (Hoy)</h3>
+          <h3 style="margin:0;">🧮 Arqueo y Cierre de Caja</h3>
           <input type="date" id="arqueo-fecha" onchange="renderArqueo()" style="padding:6px; border-radius:6px; border:1px solid #d1d5db;">
         </div>
         <p style="color:#6b7280; font-size:0.85rem;">Desglose de ventas recibidas por método de pago, descuento de gastos y verificación de entrega.</p>
@@ -227,32 +230,68 @@
       </div>
     </div>
 
-    <!-- VISTA INVENTARIO -->
+    <!-- VISTA INVENTARIO (CON EDICIÓN Y ELIMINACIÓN COMPLETA) -->
     <div id="view-inventario" class="view">
-      <div class="panel">
-        <h3>Agregar / Editar Producto</h3>
-        <div class="form-grid">
-          <input type="text" id="prod-cod" placeholder="Código de barras">
-          <input type="text" id="prod-nom" placeholder="Nombre del producto">
-          <select id="prod-tipo">
-            <option value="UNIDAD">Precio Único (Unidad)</option>
-            <option value="MAYORISTA">Con Precio Mayorista</option>
-            <option value="PESO">Por Peso (Kilogramos)</option>
-          </select>
-          <input type="number" id="prod-costo" placeholder="Costo Compra (COP)">
-          <input type="number" id="prod-puni" placeholder="Precio Venta Unidad / Kg (COP)">
-          <input type="number" id="prod-pmay" placeholder="Precio Mayorista (Opcional)">
-          <input type="number" id="prod-min" placeholder="Cant. Mínima Mayorista (ej: 6)">
-          <input type="number" id="prod-stock" placeholder="Stock inicial">
-          <input type="file" id="prod-foto" accept="image/*">
+      <div class="panel" id="panel-form-prod">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 id="titulo-form-prod" style="margin-top:0;">➕ Agregar Nuevo Producto</h3>
+          <button type="button" id="btn-cancel-edit" class="btn-sm btn-red" style="display:none;" onclick="cancelarEdicionProducto()">✖ Cancelar Edición</button>
         </div>
-        <button type="button" class="btn" style="margin-top:15px; max-width:250px;" onclick="guardarProducto()" id="btn-save-prod">💾 Guardar Producto</button>
+        <input type="hidden" id="prod-codigo-original" value="">
+        <div class="form-grid">
+          <div class="field-group">
+            <label>Código de Barras</label>
+            <input type="text" id="prod-cod" placeholder="Ej: 77012345">
+          </div>
+          <div class="field-group">
+            <label>Nombre del Producto</label>
+            <input type="text" id="prod-nom" placeholder="Ej: Arroz Diana 1Kg">
+          </div>
+          <div class="field-group">
+            <label>Tipo de Venta</label>
+            <select id="prod-tipo">
+              <option value="UNIDAD">Precio Único (Unidad)</option>
+              <option value="MAYORISTA">Con Precio Mayorista</option>
+              <option value="PESO">Por Peso (Kilogramos)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Costo Compra (COP)</label>
+            <input type="number" step="any" id="prod-costo" placeholder="0">
+          </div>
+          <div class="field-group">
+            <label>Precio Venta Unidad / Kg (COP)</label>
+            <input type="number" step="any" id="prod-puni" placeholder="0">
+          </div>
+          <div class="field-group">
+            <label>Precio Mayorista (Opcional)</label>
+            <input type="number" step="any" id="prod-pmay" placeholder="0">
+          </div>
+          <div class="field-group">
+            <label>Cant. Mínima Mayorista</label>
+            <input type="number" step="any" id="prod-min" placeholder="Ej: 6">
+          </div>
+          <div class="field-group">
+            <label>Cantidad / Stock Disponible</label>
+            <input type="number" step="any" id="prod-stock" placeholder="0">
+          </div>
+          <div class="field-group">
+            <label>Foto (Dejar vacío para mantener actual)</label>
+            <input type="file" id="prod-foto" accept="image/*">
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:15px;">
+          <button type="button" class="btn" style="max-width:250px;" onclick="guardarProducto()" id="btn-save-prod">💾 Guardar Producto</button>
+        </div>
       </div>
 
       <div class="panel">
-        <h3>Inventario Actual</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <h3 style="margin:0;">Inventario Actual</h3>
+          <input type="text" id="inv-search" placeholder="🔍 Filtrar inventario por nombre o código..." onkeyup="renderInventario()" style="padding:8px 12px; border:1px solid #d1d5db; border-radius:6px; width:280px;">
+        </div>
         <table>
-          <thead><tr><th>Foto</th><th>Código</th><th>Nombre</th><th>Tipo</th><th>Costo</th><th>P. Venta</th><th>P. Mayor</th><th>Stock</th></tr></thead>
+          <thead><tr><th>Foto</th><th>Código</th><th>Nombre</th><th>Tipo</th><th>Costo</th><th>P. Venta</th><th>P. Mayor</th><th>Stock</th><th>Acciones</th></tr></thead>
           <tbody id="inv-table"></tbody>
         </table>
       </div>
@@ -778,17 +817,80 @@
       cargarDatos();
     }
 
+    // INVENTARIO (CREAR, EDITAR Y ELIMINAR)
     function renderInventario() {
-      document.getElementById("inv-table").innerHTML = DB.productos.map(p => `
+      const filtro = (document.getElementById("inv-search")?.value || "").toLowerCase().trim();
+      const lista = DB.productos.filter(p => 
+        String(p.Nombre).toLowerCase().includes(filtro) || String(p.Codigo).toLowerCase().includes(filtro)
+      );
+
+      document.getElementById("inv-table").innerHTML = lista.map(p => `
         <tr>
           <td><img src="${p.Foto_URL || ''}" width="40" height="40" style="object-fit:cover;border-radius:4px;"></td>
-          <td>${p.Codigo}</td><td>${p.Nombre}</td><td>${p.Tipo}</td>
+          <td>${p.Codigo}</td>
+          <td><strong>${p.Nombre}</strong></td>
+          <td>${p.Tipo}</td>
           <td>$${Number(p.Costo_COP || 0).toLocaleString()}</td>
           <td>$${Number(p.Precio_Unidad_COP).toLocaleString()}</td>
           <td>$${Number(p.Precio_Mayorista_COP).toLocaleString()} (Min: ${p.Min_Mayorista})</td>
-          <td>${p.Stock}</td>
+          <td><strong>${p.Stock}</strong></td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn-sm" style="background:var(--accent); color:#000;" onclick="editarProducto('${p.Codigo}')">✏️ Editar</button>
+            <button type="button" class="btn-sm btn-red" onclick="eliminarProducto('${p.Codigo}', '${p.Nombre}')">🗑️</button>
+          </td>
         </tr>
       `).join("");
+    }
+
+    function editarProducto(codigo) {
+      const p = DB.productos.find(x => String(x.Codigo) === String(codigo));
+      if (!p) return;
+
+      document.getElementById("prod-codigo-original").value = p.Codigo;
+      document.getElementById("prod-cod").value = p.Codigo;
+      document.getElementById("prod-nom").value = p.Nombre;
+      document.getElementById("prod-tipo").value = p.Tipo || "UNIDAD";
+      document.getElementById("prod-costo").value = p.Costo_COP || 0;
+      document.getElementById("prod-puni").value = p.Precio_Unidad_COP || 0;
+      document.getElementById("prod-pmay").value = p.Precio_Mayorista_COP || 0;
+      document.getElementById("prod-min").value = p.Min_Mayorista || 0;
+      document.getElementById("prod-stock").value = p.Stock || 0;
+
+      document.getElementById("panel-form-prod").classList.add("panel-edit-active");
+      document.getElementById("titulo-form-prod").innerText = `✏️ Editando: ${p.Nombre}`;
+      document.getElementById("btn-save-prod").innerText = "🔄 Actualizar Producto";
+      document.getElementById("btn-cancel-edit").style.display = "inline-block";
+      document.getElementById("panel-form-prod").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function cancelarEdicionProducto() {
+      document.getElementById("prod-codigo-original").value = "";
+      document.querySelectorAll("#panel-form-prod input").forEach(i => i.value = "");
+      document.getElementById("prod-tipo").value = "UNIDAD";
+      document.getElementById("panel-form-prod").classList.remove("panel-edit-active");
+      document.getElementById("titulo-form-prod").innerText = "➕ Agregar Nuevo Producto";
+      document.getElementById("btn-save-prod").innerText = "💾 Guardar Producto";
+      document.getElementById("btn-cancel-edit").style.display = "none";
+    }
+
+    async function eliminarProducto(codigo, nombre) {
+      if (!confirm(`¿Seguro que deseas eliminar "${nombre}" (${codigo}) del inventario?`)) return;
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "eliminar_producto", codigo: codigo })
+        });
+        const json = await res.json();
+        if (json.status === "ok") {
+          alert("🗑️ Producto eliminado");
+          await cargarDatos();
+        } else {
+          alert("Error: " + json.message);
+        }
+      } catch (e) {
+        alert("Error al eliminar: " + e.message);
+      }
     }
 
     function comprimirImagen(file) {
@@ -815,9 +917,11 @@
     async function guardarProducto() {
       const cod = document.getElementById("prod-cod").value.trim();
       const nom = document.getElementById("prod-nom").value.trim();
+      const codOrig = document.getElementById("prod-codigo-original").value.trim();
       if (!cod || !nom) return alert("Escribe al menos el código y el nombre del producto");
 
       const btn = document.getElementById("btn-save-prod");
+      const textoOriginalBtn = btn.innerText;
       btn.innerText = "Guardando..."; btn.disabled = true;
 
       try {
@@ -828,6 +932,7 @@
         }
 
         const prod = {
+          codigoOriginal: codOrig,
           codigo: cod,
           nombre: nom,
           tipo: document.getElementById("prod-tipo").value,
@@ -846,8 +951,8 @@
         });
         const json = await res.json();
         if (json.status === "ok") {
-          alert("✅ Producto guardado correctamente");
-          document.querySelectorAll("#view-inventario input").forEach(i => i.value = "");
+          alert(codOrig ? "✅ Producto actualizado correctamente" : "✅ Producto guardado correctamente");
+          cancelarEdicionProducto();
           await cargarDatos();
         } else {
           alert("Error del servidor: " + json.message);
@@ -855,7 +960,7 @@
       } catch (err) {
         alert("Error al conectar con Google Sheets: " + err.message);
       } finally {
-        btn.innerText = "💾 Guardar Producto";
+        btn.innerText = textoOriginalBtn;
         btn.disabled = false;
       }
     }
