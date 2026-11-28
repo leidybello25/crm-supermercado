@@ -47,15 +47,15 @@
     .row-flex input, .row-flex select { padding: 6px; border: 1px solid #d1d5db; border-radius: 6px; width: 140px; text-align: right; }
     .total-big { font-size: 1.5rem; font-weight: bold; color: var(--primary); }
     .panel { background: var(--card); padding: 20px; border-radius: 10px; margin-bottom: 20px; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
     .form-grid input, .form-grid select { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; }
     table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; }
     th, td { padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: left; }
     th { background: #f9fafb; }
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 20px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
     .stat-card { background: var(--card); padding: 20px; border-radius: 10px; border-left: 5px solid var(--accent); }
-    .stat-card h4 { margin: 0 0 8px; color: #6b7280; font-size: 0.9rem; }
-    .stat-card .val { font-size: 1.6rem; font-weight: bold; }
+    .stat-card h4 { margin: 0 0 8px; color: #6b7280; font-size: 0.85rem; }
+    .stat-card .val { font-size: 1.5rem; font-weight: bold; }
     #ticket-print { display: none; }
     @media print {
       body * { visibility: hidden; }
@@ -87,7 +87,7 @@
         <button class="admin-only" onclick="cambiarVista('config', this)">⚙️ Tasas y Usuarios</button>
       </div>
       <div class="status-bar">
-        <span id="bcv-badge" class="badge bcv-badge" onclick="aplicarTasaBCV()" title="Clic para calcular y aplicar tasa BCV">🏦 BCV: Cargando...</span>
+        <span id="bcv-badge" class="badge bcv-badge" onclick="aplicarTasaBCV()" title="Clic para aplicar tasa BCV">🏦 BCV: Cargando...</span>
         <span id="net-status" class="badge online">En línea</span>
         <button id="btn-sync" class="btn" style="width:auto; padding:4px 10px; display:none;" onclick="sincronizarOffline()">🔄 Sincronizar (<span id="off-count">0</span>)</button>
         <span id="user-display"></span>
@@ -146,7 +146,8 @@
             <option value="MAYORISTA">Con Precio Mayorista</option>
             <option value="PESO">Por Peso (Kilogramos)</option>
           </select>
-          <input type="number" id="prod-puni" placeholder="Precio Unidad / Kg (COP)">
+          <input type="number" id="prod-costo" placeholder="Costo Compra (COP)">
+          <input type="number" id="prod-puni" placeholder="Precio Venta Unidad / Kg (COP)">
           <input type="number" id="prod-pmay" placeholder="Precio Mayorista (Opcional)">
           <input type="number" id="prod-min" placeholder="Cant. Mínima Mayorista (ej: 6)">
           <input type="number" id="prod-stock" placeholder="Stock inicial">
@@ -158,7 +159,7 @@
       <div class="panel">
         <h3>Inventario Actual</h3>
         <table>
-          <thead><tr><th>Foto</th><th>Código</th><th>Nombre</th><th>Tipo</th><th>P. Unidad</th><th>P. Mayor</th><th>Stock</th></tr></thead>
+          <thead><tr><th>Foto</th><th>Código</th><th>Nombre</th><th>Tipo</th><th>Costo</th><th>P. Venta</th><th>P. Mayor</th><th>Stock</th></tr></thead>
           <tbody id="inv-table"></tbody>
         </table>
       </div>
@@ -168,14 +169,15 @@
     <div id="view-estadisticas" class="view">
       <div class="stats-grid">
         <div class="stat-card"><h4>Ventas de Hoy (COP)</h4><div class="val" id="stat-hoy">$0</div></div>
+        <div class="stat-card" style="border-left-color: var(--green);"><h4>Ganancia Neta Hoy</h4><div class="val" style="color:var(--green);" id="stat-gan-hoy">$0</div></div>
         <div class="stat-card"><h4>Semana Actual (COP)</h4><div class="val" id="stat-sem-act">$0</div></div>
-        <div class="stat-card"><h4>Semana Anterior (COP)</h4><div class="val" id="stat-sem-ant">$0</div></div>
-        <div class="stat-card"><h4>Variación Semanal</h4><div class="val" id="stat-var">0%</div></div>
+        <div class="stat-card" style="border-left-color: var(--green);"><h4>Ganancia Semana Actual</h4><div class="val" style="color:var(--green);" id="stat-gan-sem">$0</div></div>
+        <div class="stat-card"><h4>Semana Anterior vs Actual</h4><div class="val" id="stat-var">0%</div></div>
       </div>
       <div class="panel">
         <h3>Últimas Ventas Registradas</h3>
         <table>
-          <thead><tr><th>ID</th><th>Fecha</th><th>Cajero</th><th>Moneda</th><th>Total Pagado</th><th>Equiv. COP</th></tr></thead>
+          <thead><tr><th>ID</th><th>Fecha</th><th>Cajero</th><th>Moneda</th><th>Total Pagado</th><th>Equiv. COP</th><th>Ganancia Neta</th></tr></thead>
           <tbody id="ventas-table"></tbody>
         </table>
       </div>
@@ -207,14 +209,13 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbx_R0leL71dYXoSS6JdZUo1RwmZ-t6_d7L2fkbLXiU1T4X9C82riiAWeF50Uq3cEK-0/exec";
-    let DB = { productos: [], ventas: [], usuarios: [], tasas: [] };
+    let DB = { productos: [], ventas: [], usuarios: [], tasas: [], bcv: 0 };
     let usuarioActual = null;
     let carrito = [];
     let tasasObj = { COP: 1, USD: 4200, VES: 3 };
     let tasaBCVActual = 0;
 
     async function cargarDatos() {
-      obtenerTasaBCV();
       const cache = localStorage.getItem("crm_db");
       if (cache) { DB = JSON.parse(cache); procesarDB(); }
       
@@ -232,28 +233,21 @@
       actualizarEstadoRed();
     }
 
-    async function obtenerTasaBCV() {
-      try {
-        const res = await fetch("https://ve.dolarapi.com/v1/dolares/oficial");
-        const data = await res.json();
-        tasaBCVActual = Number(data.promedio).toFixed(2);
-        document.getElementById("bcv-badge").innerText = `🏦 BCV: ${tasaBCVActual} Bs/$`;
-      } catch (e) {
-        document.getElementById("bcv-badge").innerText = "🏦 BCV: Sin red";
-      }
-    }
-
     function aplicarTasaBCV() {
       if (!tasaBCVActual) return alert("Aún no se ha cargado la tasa BCV.");
       if (usuarioActual.Rol !== "ADMIN") return alert("Solo el administrador puede actualizar tasas.");
       const factorBsPorPeso = (tasaBCVActual / tasasObj.USD).toFixed(4);
-      if (confirm(`Tasa Oficial BCV: ${tasaBCVActual} Bs/$\nCon tu dólar a $${tasasObj.USD} COP, el factor es ${factorBsPorPeso} Bs por cada Peso.\n\n¿Deseas aplicar este factor ahora?`)) {
+      if (confirm(`Tasa Oficial BCV (Próximo día hábil): ${tasaBCVActual} Bs/$\nCon tu dólar a $${tasasObj.USD} COP, el factor es ${factorBsPorPeso} Bs por cada Peso.\n\n¿Aplicar ahora?`)) {
         document.getElementById("cfg-ves").value = factorBsPorPeso;
         guardarTasas();
       }
     }
 
     function procesarDB() {
+      if (DB.bcv && Number(DB.bcv) > 0) {
+        tasaBCVActual = Number(DB.bcv).toFixed(2);
+        document.getElementById("bcv-badge").innerText = `🏦 BCV Oficial: ${tasaBCVActual} Bs/$`;
+      }
       DB.tasas.forEach(t => tasasObj[t.Moneda] = Number(t.Tasa_Respecto_COP));
       document.getElementById("cfg-usd").value = tasasObj.USD || 4200;
       document.getElementById("cfg-ves").value = tasasObj.VES || 3;
@@ -340,6 +334,7 @@
           codigo: prod.Codigo,
           nombre: prod.Nombre,
           tipo: prod.Tipo,
+          costo: Number(prod.Costo_COP) || 0,
           pUni: Number(prod.Precio_Unidad_COP),
           pMay: Number(prod.Precio_Mayorista_COP) || Number(prod.Precio_Unidad_COP),
           minMay: Number(prod.Min_Mayorista) || 999999,
@@ -380,12 +375,15 @@
 
     function recalcularTotal() {
       let subtotal = 0;
+      let costoTotal = 0;
       carrito.forEach(item => {
         const p = (item.tipo === "MAYORISTA" && item.cantidad >= item.minMay) ? item.pMay : item.pUni;
         subtotal += p * item.cantidad;
+        costoTotal += item.costo * item.cantidad;
       });
       const ajuste = Number(document.getElementById("inp-ajuste").value) || 0;
       const totalCOP = Math.max(0, subtotal + ajuste);
+      const ganancia = totalCOP - costoTotal;
       const moneda = document.getElementById("sel-moneda").value;
       
       let totalFinal = totalCOP;
@@ -394,7 +392,7 @@
 
       document.getElementById("lbl-subtotal").innerText = "$" + Math.round(subtotal).toLocaleString();
       document.getElementById("lbl-total").innerText = `${moneda === 'COP' ? '$' + Math.round(totalFinal).toLocaleString() : Number(totalFinal).toLocaleString()} ${moneda}`;
-      return { subtotal, ajuste, totalCOP, moneda, totalFinal };
+      return { subtotal, ajuste, totalCOP, ganancia, moneda, totalFinal };
     }
 
     async function procesarVenta() {
@@ -408,6 +406,7 @@
         subtotal: calc.subtotal,
         ajuste: calc.ajuste,
         totalCOP: calc.totalCOP,
+        ganancia: calc.ganancia,
         moneda: calc.moneda,
         totalMoneda: calc.totalFinal
       };
@@ -453,6 +452,7 @@
         <tr>
           <td><img src="${p.Foto_URL || ''}" width="40" height="40" style="object-fit:cover;border-radius:4px;"></td>
           <td>${p.Codigo}</td><td>${p.Nombre}</td><td>${p.Tipo}</td>
+          <td>$${Number(p.Costo_COP || 0).toLocaleString()}</td>
           <td>$${Number(p.Precio_Unidad_COP).toLocaleString()}</td>
           <td>$${Number(p.Precio_Mayorista_COP).toLocaleString()} (Min: ${p.Min_Mayorista})</td>
           <td>${p.Stock}</td>
@@ -500,6 +500,7 @@
           codigo: cod,
           nombre: nom,
           tipo: document.getElementById("prod-tipo").value,
+          costo: Number(document.getElementById("prod-costo").value) || 0,
           precioUnidad: Number(document.getElementById("prod-puni").value) || 0,
           precioMayor: Number(document.getElementById("prod-pmay").value) || 0,
           minMayor: Number(document.getElementById("prod-min").value) || 0,
@@ -532,20 +533,22 @@
       const hoyStr = new Date().toISOString().slice(0, 10);
       const ahora = Date.now();
       const diaMs = 86400000;
-      let hoy = 0, semAct = 0, semAnt = 0;
+      let hoy = 0, ganHoy = 0, semAct = 0, ganSem = 0, semAnt = 0;
 
       DB.ventas.forEach(v => {
         const f = new Date(v.Fecha || v.fecha).getTime();
-        const tot = Number(v.Total_COP || v.totalCOP);
-        if ((v.Fecha || v.fecha).startsWith(hoyStr)) hoy += tot;
-        if (ahora - f <= 7 * diaMs) semAct += tot;
-        else if (ahora - f <= 14 * diaMs) semAnt += tot;
+        const tot = Number(v.Total_COP || v.totalCOP) || 0;
+        const gan = Number(v.Ganancia_COP || v.ganancia) || 0;
+        if ((v.Fecha || v.fecha).startsWith(hoyStr)) { hoy += tot; ganHoy += gan; }
+        if (ahora - f <= 7 * diaMs) { semAct += tot; ganSem += gan; }
+        else if (ahora - f <= 14 * diaMs) { semAnt += tot; }
       });
 
       const varPct = semAnt > 0 ? (((semAct - semAnt) / semAnt) * 100).toFixed(1) : 100;
       document.getElementById("stat-hoy").innerText = "$" + Math.round(hoy).toLocaleString();
+      document.getElementById("stat-gan-hoy").innerText = "$" + Math.round(ganHoy).toLocaleString();
       document.getElementById("stat-sem-act").innerText = "$" + Math.round(semAct).toLocaleString();
-      document.getElementById("stat-sem-ant").innerText = "$" + Math.round(semAnt).toLocaleString();
+      document.getElementById("stat-gan-sem").innerText = "$" + Math.round(ganSem).toLocaleString();
       document.getElementById("stat-var").innerText = (varPct >= 0 ? "+" : "") + varPct + "%";
 
       document.getElementById("ventas-table").innerHTML = DB.ventas.slice().reverse().slice(0, 20).map(v => `
@@ -556,6 +559,7 @@
           <td>${v.Moneda_Pago || v.moneda}</td>
           <td>${v.Total_Moneda_Pago || v.totalMoneda}</td>
           <td>$${Math.round(v.Total_COP || v.totalCOP).toLocaleString()}</td>
+          <td style="color:green; font-weight:bold;">$${Math.round(v.Ganancia_COP || v.ganancia || 0).toLocaleString()}</td>
         </tr>
       `).join("");
     }
