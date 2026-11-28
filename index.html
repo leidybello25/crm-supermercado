@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -19,7 +18,8 @@
     .btn-green { background: var(--green); color: #fff; }
     .btn-red { background: var(--red); color: #fff; }
     header { background: var(--primary); color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .nav-tabs button { background: transparent; color: #d1d5db; border: none; padding: 8px 14px; cursor: pointer; font-weight: bold; border-radius: 6px; }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+    .nav-tabs button { background: transparent; color: #d1d5db; border: none; padding: 8px 12px; cursor: pointer; font-weight: bold; border-radius: 6px; font-size: 0.88rem; }
     .nav-tabs button.active { background: var(--accent); color: #000; }
     .status-bar { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; flex-wrap: wrap; }
     .badge { padding: 4px 10px; border-radius: 12px; font-weight: bold; }
@@ -47,18 +47,25 @@
     .cart-controls input { width: 65px; padding: 4px; text-align: center; }
     .checkout-panel { padding-top: 10px; }
     .row-flex { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; }
-    .row-flex input, .row-flex select { padding: 6px; border: 1px solid #d1d5db; border-radius: 6px; width: 140px; text-align: right; }
+    .row-flex input, .row-flex select { padding: 6px; border: 1px solid #d1d5db; border-radius: 6px; width: 175px; text-align: right; }
     .total-big { font-size: 1.5rem; font-weight: bold; color: var(--primary); }
     .panel { background: var(--card); padding: 20px; border-radius: 10px; margin-bottom: 20px; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
     .form-grid input, .form-grid select { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; overflow-x: auto; display: block; }
+    @media(min-width: 768px) { table { display: table; } }
     th, td { padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: left; }
     th { background: #f9fafb; }
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
     .stat-card { background: var(--card); padding: 20px; border-radius: 10px; border-left: 5px solid var(--accent); }
     .stat-card h4 { margin: 0 0 8px; color: #6b7280; font-size: 0.85rem; }
-    .stat-card .val { font-size: 1.5rem; font-weight: bold; }
+    .stat-card .val { font-size: 1.4rem; font-weight: bold; }
+    .arqueo-box { background: #f9fafb; border: 1px solid #d1d5db; border-radius: 8px; padding: 15px; max-width: 600px; }
+    .arqueo-line { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #d1d5db; }
+    .alerta-cuadre { padding: 12px; border-radius: 8px; font-weight: bold; text-align: center; margin-top: 12px; font-size: 1.05rem; }
+    .cuadre-ok { background: #d1fae5; color: #065f46; border: 1px solid #10b981; }
+    .cuadre-sobra { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .cuadre-falta { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
     #ticket-print { display: none; }
     @media print {
       body * { visibility: hidden; }
@@ -85,6 +92,8 @@
     <header>
       <div class="nav-tabs">
         <button class="active" onclick="cambiarVista('pos', this)">🧾 Caja POS</button>
+        <button onclick="cambiarVista('gastos', this)">💸 Gastos / Facturas</button>
+        <button onclick="cambiarVista('arqueo', this)">🧮 Arqueo / Cierre</button>
         <button class="admin-only" onclick="cambiarVista('inventario', this)">📦 Inventario</button>
         <button class="admin-only" onclick="cambiarVista('estadisticas', this)">📊 Estadísticas</button>
         <button class="admin-only" onclick="cambiarVista('config', this)">⚙️ Tasas y Usuarios</button>
@@ -123,11 +132,12 @@
               <input type="number" id="inp-ajuste" value="0" onchange="recalcularTotal()">
             </div>
             <div class="row-flex">
-              <span>Moneda de Pago:</span>
-              <select id="sel-moneda" onchange="recalcularTotal()">
-                <option value="COP">Pesos (COP)</option>
-                <option value="USD">Dólares (USD)</option>
-                <option value="VES">Bolívares (VES)</option>
+              <span>Método de Pago:</span>
+              <select id="sel-metodo" onchange="recalcularTotal()">
+                <option value="EFECTIVO_COP">Efectivo Pesos (COP)</option>
+                <option value="NEQUI">Transferencia Nequi (COP)</option>
+                <option value="EFECTIVO_USD">Dólares (USD)</option>
+                <option value="BOLIVARES_VES">Bolívares (VES)</option>
               </select>
             </div>
             <div class="row-flex" style="margin-top:10px; border-top:2px solid #111827; padding-top:8px;">
@@ -137,6 +147,83 @@
             <button class="btn btn-green" style="margin-top:10px; font-size:1.1rem; padding:12px;" onclick="procesarVenta()">✅ Cobrar e Imprimir</button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- VISTA GASTOS (PERMITIDO PARA CAJERO Y ADMIN) -->
+    <div id="view-gastos" class="view">
+      <div class="panel" style="max-width:700px;">
+        <h3>💸 Registrar Gasto / Pago de Factura</h3>
+        <div class="form-grid">
+          <input type="text" id="gasto-concepto" placeholder="Concepto / Proveedor (ej: Factura Hielo)">
+          <select id="gasto-moneda">
+            <option value="COP">Pesos (COP)</option>
+            <option value="NEQUI">Transferencia Nequi (COP)</option>
+            <option value="USD">Dólares (USD)</option>
+            <option value="VES">Bolívares (VES)</option>
+          </select>
+          <input type="number" step="any" id="gasto-monto" placeholder="Monto pagado">
+          <div>
+            <small style="color:#6b7280; display:block; margin-bottom:2px;">Foto de factura (Opcional):</small>
+            <input type="file" id="gasto-foto" accept="image/*">
+          </div>
+        </div>
+        <button type="button" class="btn" style="margin-top:15px; max-width:250px;" onclick="guardarGasto()" id="btn-save-gasto">💾 Guardar Gasto</button>
+      </div>
+
+      <div class="panel">
+        <h3>Gastos Registrados Hoy</h3>
+        <table>
+          <thead><tr><th>Hora</th><th>Usuario</th><th>Concepto</th><th>Moneda</th><th>Monto Pagado</th><th>Equiv. COP</th><th>Respaldo</th></tr></thead>
+          <tbody id="gastos-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VISTA ARQUEO Y CIERRE DE CAJA -->
+    <div id="view-arqueo" class="view">
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <h3 style="margin:0;">🧮 Arqueo y Cierre de Caja (Hoy)</h3>
+          <input type="date" id="arqueo-fecha" onchange="renderArqueo()" style="padding:6px; border-radius:6px; border:1px solid #d1d5db;">
+        </div>
+        <p style="color:#6b7280; font-size:0.85rem;">Desglose de ventas recibidas por método de pago, descuento de gastos y verificación de entrega.</p>
+
+        <div class="arqueo-box">
+          <h4 style="margin-top:0; color:var(--primary);">1. Ingresos Recibidos por Método de Pago</h4>
+          <div class="arqueo-line"><span>💵 Efectivo Pesos (COP):</span><strong id="arq-cop">$0 COP</strong></div>
+          <div class="arqueo-line"><span>📱 Transferencia Nequi (COP):</span><strong id="arq-nequi">$0 COP</strong></div>
+          <div class="arqueo-line"><span>💲 Dólares (USD):</span><strong id="arq-usd">0 USD ($0 COP)</strong></div>
+          <div class="arqueo-line"><span>🇻🇪 Bolívares (VES):</span><strong id="arq-ves">0 VES ($0 COP)</strong></div>
+          <div class="arqueo-line" style="background:#eef2ff; padding:8px; font-weight:bold;">
+            <span>TOTAL VENDIDO (Equiv. COP):</span><span id="arq-total-ventas">$0 COP</span>
+          </div>
+
+          <h4 style="margin-top:15px; color:var(--red);">2. Egresos / Pagos de Facturas</h4>
+          <div class="arqueo-line"><span>💸 Total Gastos del Turno (Equiv. COP):</span><strong style="color:var(--red);" id="arq-total-gastos">-$0 COP</strong></div>
+
+          <h4 style="margin-top:15px; color:var(--green);">3. Resultado Real a Entregar</h4>
+          <div class="arqueo-line" style="background:#ecfdf5; padding:10px; font-size:1.1rem; font-weight:bold; color:#065f46;">
+            <span>SALDO NETO ESPERADO (Ventas - Gastos):</span><span id="arq-esperado">$0 COP</span>
+          </div>
+
+          <div style="margin-top:15px;">
+            <label style="font-weight:bold; display:block; margin-bottom:5px;">Ingresa el Total Real Contado / Entregado (Equiv. COP):</label>
+            <input type="number" id="arq-contado" placeholder="Ej: 450000" oninput="calcularDescuadre()" style="width:100%; padding:10px; font-size:1.1rem; border:2px solid var(--primary); border-radius:6px;">
+          </div>
+
+          <div id="arq-resultado-box" class="alerta-cuadre cuadre-ok" style="display:none;"></div>
+
+          <button class="btn btn-dark" style="margin-top:15px; padding:12px; font-size:1rem;" onclick="guardarCierreCaja()">🔒 Cerrar Caja e Imprimir Arqueo</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Historial de Cierres</h3>
+        <table>
+          <thead><tr><th>ID</th><th>Fecha</th><th>Cajero</th><th>Vendido COP</th><th>Gastos COP</th><th>Esperado</th><th>Entregado</th><th>Estado</th></tr></thead>
+          <tbody id="cierres-table"></tbody>
+        </table>
       </div>
     </div>
 
@@ -175,15 +262,15 @@
     <div id="view-estadisticas" class="view">
       <div class="stats-grid">
         <div class="stat-card"><h4>Ventas de Hoy (COP)</h4><div class="val" id="stat-hoy">$0</div></div>
+        <div class="stat-card" style="border-left-color: var(--red);"><h4>Gastos de Hoy (COP)</h4><div class="val" style="color:var(--red);" id="stat-gastos-hoy">$0</div></div>
         <div class="stat-card" style="border-left-color: var(--green);"><h4>Ganancia Neta Hoy</h4><div class="val" style="color:var(--green);" id="stat-gan-hoy">$0</div></div>
         <div class="stat-card"><h4>Semana Actual (COP)</h4><div class="val" id="stat-sem-act">$0</div></div>
         <div class="stat-card" style="border-left-color: var(--green);"><h4>Ganancia Semana Actual</h4><div class="val" style="color:var(--green);" id="stat-gan-sem">$0</div></div>
-        <div class="stat-card"><h4>Semana Anterior vs Actual</h4><div class="val" id="stat-var">0%</div></div>
       </div>
       <div class="panel">
         <h3>Últimas Ventas Registradas</h3>
         <table>
-          <thead><tr><th>ID</th><th>Fecha</th><th>Cajero</th><th>Moneda</th><th>Total Pagado</th><th>Equiv. COP</th><th>Ganancia Neta</th></tr></thead>
+          <thead><tr><th>ID</th><th>Fecha</th><th>Cajero</th><th>Método</th><th>Total Pagado</th><th>Equiv. COP</th><th>Ganancia Neta</th></tr></thead>
           <tbody id="ventas-table"></tbody>
         </table>
       </div>
@@ -215,11 +302,14 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwvQpbQH1N_hNkCa4wUQE8TGvcsp5YZfskJrTvrYHSv-EEBM7NmeNuBzckPc1B60rO-/exec";
-    let DB = { productos: [], ventas: [], usuarios: [], tasas: [], bcv: 0 };
+    let DB = { productos: [], ventas: [], usuarios: [], tasas: [], gastos: [], cierres: [], bcv: 0 };
     let usuarioActual = null;
     let carrito = [];
     let tasasObj = { COP: 1, USD: 4200, VES: 3 };
     let tasaBCVActual = 0;
+    let datosArqueoActual = {};
+
+    document.getElementById("arqueo-fecha").value = new Date().toISOString().slice(0, 10);
 
     async function cargarDatos() {
       const cache = localStorage.getItem("crm_db");
@@ -277,6 +367,8 @@
       document.getElementById("cfg-ves").value = tasasObj.VES || 3;
       renderPOS(DB.productos);
       renderInventario();
+      renderGastos();
+      renderArqueo();
       renderEstadisticas();
       recalcularTotal();
     }
@@ -308,6 +400,7 @@
       document.querySelectorAll(".nav-tabs button").forEach(b => b.classList.remove("active"));
       document.getElementById("view-" + vista).classList.add("active");
       btn.classList.add("active");
+      if (vista === "arqueo") renderArqueo();
     }
 
     function renderPOS(lista) {
@@ -408,15 +501,17 @@
       const ajuste = Number(document.getElementById("inp-ajuste").value) || 0;
       const totalCOP = Math.max(0, subtotal + ajuste);
       const ganancia = totalCOP - costoTotal;
-      const moneda = document.getElementById("sel-moneda").value;
+      const metodoPago = document.getElementById("sel-metodo").value;
       
+      let moneda = "COP";
       let totalFinal = totalCOP;
-      if (moneda === "USD") totalFinal = (totalCOP / tasasObj.USD).toFixed(2);
-      if (moneda === "VES") totalFinal = (totalCOP * tasasObj.VES).toFixed(2);
+      if (metodoPago === "EFECTIVO_USD") { moneda = "USD"; totalFinal = (totalCOP / tasasObj.USD).toFixed(2); }
+      if (metodoPago === "BOLIVARES_VES") { moneda = "VES"; totalFinal = (totalCOP * tasasObj.VES).toFixed(2); }
+      if (metodoPago === "NEQUI") { moneda = "NEQUI"; totalFinal = Math.round(totalCOP); }
 
       document.getElementById("lbl-subtotal").innerText = "$" + Math.round(subtotal).toLocaleString();
-      document.getElementById("lbl-total").innerText = `${moneda === 'COP' ? '$' + Math.round(totalFinal).toLocaleString() : Number(totalFinal).toLocaleString()} ${moneda}`;
-      return { subtotal, ajuste, totalCOP, ganancia, moneda, totalFinal };
+      document.getElementById("lbl-total").innerText = `${(moneda === 'COP' || moneda === 'NEQUI') ? '$' + Math.round(totalFinal).toLocaleString() : Number(totalFinal).toLocaleString()} ${moneda}`;
+      return { subtotal, ajuste, totalCOP, ganancia, moneda, metodoPago, totalFinal };
     }
 
     async function procesarVenta() {
@@ -432,6 +527,7 @@
         totalCOP: calc.totalCOP,
         ganancia: calc.ganancia,
         moneda: calc.moneda,
+        metodoPago: calc.metodoPago,
         totalMoneda: calc.totalFinal
       };
 
@@ -465,10 +561,221 @@
         <hr>${lineas}<hr>
         Subtotal: $${Math.round(v.subtotal)} COP<br>
         Ajuste: $${v.ajuste} COP<br>
+        Pago: ${v.metodoPago}<br>
         <strong>TOTAL: ${v.totalMoneda} ${v.moneda}</strong><br>
         <center><br>¡Gracias por su compra!</center>
       `;
       window.print();
+    }
+
+    // GASTOS
+    async function guardarGasto() {
+      const concepto = document.getElementById("gasto-concepto").value.trim();
+      const moneda = document.getElementById("gasto-moneda").value;
+      const montoOriginal = Number(document.getElementById("gasto-monto").value);
+      if (!concepto || !montoOriginal || montoOriginal <= 0) return alert("Escribe el concepto y el monto del gasto");
+
+      const btn = document.getElementById("btn-save-gasto");
+      btn.innerText = "Guardando..."; btn.disabled = true;
+
+      try {
+        const fileInput = document.getElementById("gasto-foto");
+        let fotoBase64 = "";
+        if (fileInput.files.length > 0) {
+          fotoBase64 = await comprimirImagen(fileInput.files[0]);
+        }
+
+        let equivCOP = montoOriginal;
+        if (moneda === "USD") equivCOP = montoOriginal * tasasObj.USD;
+        if (moneda === "VES") equivCOP = montoOriginal / tasasObj.VES;
+
+        const gasto = {
+          id: "G-" + Date.now().toString().slice(-6),
+          fecha: new Date().toISOString(),
+          usuario: usuarioActual.Usuario,
+          concepto: concepto,
+          moneda: moneda,
+          montoOriginal: montoOriginal,
+          equivCOP: Math.round(equivCOP),
+          fotoBase64: fotoBase64
+        };
+
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "guardar_gasto", gasto })
+        });
+        const json = await res.json();
+        if (json.status === "ok") {
+          alert("✅ Gasto registrado correctamente");
+          document.getElementById("gasto-concepto").value = "";
+          document.getElementById("gasto-monto").value = "";
+          document.getElementById("gasto-foto").value = "";
+          await cargarDatos();
+        } else {
+          alert("Error: " + json.message);
+        }
+      } catch (err) {
+        alert("Error de conexión: " + err.message);
+      } finally {
+        btn.innerText = "💾 Guardar Gasto";
+        btn.disabled = false;
+      }
+    }
+
+    function renderGastos() {
+      const hoyStr = new Date().toISOString().slice(0, 10);
+      const lista = (DB.gastos || []).filter(g => String(g.Fecha || g.fecha).startsWith(hoyStr));
+      document.getElementById("gastos-table").innerHTML = lista.slice().reverse().map(g => `
+        <tr>
+          <td>${new Date(g.Fecha || g.fecha).toLocaleTimeString()}</td>
+          <td>${g.Usuario || g.usuario}</td>
+          <td>${g.Concepto || g.concepto}</td>
+          <td>${g.Moneda || g.moneda}</td>
+          <td>${Number(g.Monto_Original || g.montoOriginal).toLocaleString()}</td>
+          <td style="color:var(--red); font-weight:bold;">$${Math.round(g.Equiv_COP || g.equivCOP).toLocaleString()}</td>
+          <td>${(g.Foto_URL || g.fotoUrl) ? `<a href="${g.Foto_URL || g.fotoUrl}" target="_blank">📎 Ver Factura</a>` : 'Sin foto'}</td>
+        </tr>
+      `).join("");
+    }
+
+    // ARQUEO Y CIERRE DE CAJA
+    function renderArqueo() {
+      const fechaSel = document.getElementById("arqueo-fecha").value || new Date().toISOString().slice(0, 10);
+      let vCOP = 0, vNequi = 0, vUSD = 0, vUSDCOP = 0, vVES = 0, vVESCOP = 0;
+
+      (DB.ventas || []).forEach(v => {
+        const f = String(v.Fecha || v.fecha);
+        if (f.startsWith(fechaSel)) {
+          const metodo = v.Metodo_Pago || v.metodoPago || v.Moneda_Pago || v.moneda;
+          const totCOP = Number(v.Total_COP || v.totalCOP) || 0;
+          const totOrig = Number(v.Total_Moneda_Pago || v.totalMoneda) || 0;
+
+          if (metodo === "NEQUI") {
+            vNequi += totCOP;
+          } else if (metodo === "EFECTIVO_USD" || metodo === "USD") {
+            vUSD += totOrig;
+            vUSDCOP += totCOP;
+          } else if (metodo === "BOLIVARES_VES" || metodo === "VES") {
+            vVES += totOrig;
+            vVESCOP += totCOP;
+          } else {
+            vCOP += totCOP;
+          }
+        }
+      });
+
+      let gastosCOP = 0;
+      (DB.gastos || []).forEach(g => {
+        const f = String(g.Fecha || g.fecha);
+        if (f.startsWith(fechaSel)) {
+          gastosCOP += Number(g.Equiv_COP || g.equivCOP) || 0;
+        }
+      });
+
+      const totalVendidoCOP = vCOP + vNequi + vUSDCOP + vVESCOP;
+      const esperadoCOP = totalVendidoCOP - gastosCOP;
+
+      datosArqueoActual = {
+        fechaSel, vCOP, vNequi, vUSD, vUSDCOP, vVES, vVESCOP,
+        totalVendidoCOP, gastosCOP, esperadoCOP
+      };
+
+      document.getElementById("arq-cop").innerText = `$${Math.round(vCOP).toLocaleString()} COP`;
+      document.getElementById("arq-nequi").innerText = `$${Math.round(vNequi).toLocaleString()} COP`;
+      document.getElementById("arq-usd").innerText = `${vUSD.toFixed(2)} USD ($${Math.round(vUSDCOP).toLocaleString()} COP)`;
+      document.getElementById("arq-ves").innerText = `${vVES.toFixed(2)} VES ($${Math.round(vVESCOP).toLocaleString()} COP)`;
+      document.getElementById("arq-total-ventas").innerText = `$${Math.round(totalVendidoCOP).toLocaleString()} COP`;
+      document.getElementById("arq-total-gastos").innerText = `-$${Math.round(gastosCOP).toLocaleString()} COP`;
+      document.getElementById("arq-esperado").innerText = `$${Math.round(esperadoCOP).toLocaleString()} COP`;
+
+      calcularDescuadre();
+
+      document.getElementById("cierres-table").innerHTML = (DB.cierres || []).slice().reverse().slice(0, 15).map(c => `
+        <tr>
+          <td>${c.ID_Cierre || c.id}</td>
+          <td>${new Date(c.Fecha || c.fecha).toLocaleDateString()}</td>
+          <td>${c.Usuario || c.usuario}</td>
+          <td>$${Math.round(c.Total_Vendido_COP || c.totalVendidoCOP).toLocaleString()}</td>
+          <td style="color:red;">-$${Math.round(c.Gastos_COP || c.gastosCOP).toLocaleString()}</td>
+          <td><strong>$${Math.round(c.Esperado_COP || c.esperadoCOP).toLocaleString()}</strong></td>
+          <td>$${Math.round(c.Contado_COP || c.contadoCOP).toLocaleString()}</td>
+          <td><strong>${c.Estado || c.estado}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    function calcularDescuadre() {
+      const val = document.getElementById("arq-contado").value;
+      const box = document.getElementById("arq-resultado-box");
+      if (val === "") { box.style.display = "none"; return null; }
+
+      const contado = Number(val);
+      const esperado = Math.round(datosArqueoActual.esperadoCOP || 0);
+      const dif = contado - esperado;
+
+      box.style.display = "block";
+      if (dif === 0) {
+        box.className = "alerta-cuadre cuadre-ok";
+        box.innerText = "✅ CAJA CUADRADA EXACTA ($0 diferencia)";
+        return { contado, dif, estado: "CUADRADO" };
+      } else if (dif > 0) {
+        box.className = "alerta-cuadre cuadre-sobra";
+        box.innerText = `⚠️ SOBRANTE EN CAJA: +$${dif.toLocaleString()} COP`;
+        return { contado, dif, estado: `SOBRÓ $${dif.toLocaleString()}` };
+      } else {
+        box.className = "alerta-cuadre cuadre-falta";
+        box.innerText = `🚨 DESCUADRE (FALTANTE): -$${Math.abs(dif).toLocaleString()} COP`;
+        return { contado, dif, estado: `FALTÓ $${Math.abs(dif).toLocaleString()}` };
+      }
+    }
+
+    async function guardarCierreCaja() {
+      const resCuadre = calcularDescuadre();
+      if (!resCuadre) return alert("Ingresa primero el total contado/entregado para verificar el cuadre.");
+
+      const a = datosArqueoActual;
+      const cierre = {
+        id: "C-" + Date.now().toString().slice(-6),
+        fecha: new Date().toISOString(),
+        usuario: usuarioActual.Usuario,
+        vCOP: Math.round(a.vCOP),
+        vUSD: Number(a.vUSD.toFixed(2)),
+        vVES: Number(a.vVES.toFixed(2)),
+        vNequi: Math.round(a.vNequi),
+        totalVendidoCOP: Math.round(a.totalVendidoCOP),
+        gastosCOP: Math.round(a.gastosCOP),
+        esperadoCOP: Math.round(a.esperadoCOP),
+        contadoCOP: resCuadre.contado,
+        diferenciaCOP: resCuadre.dif,
+        estado: resCuadre.estado
+      };
+
+      document.getElementById("ticket-print").innerHTML = `
+        <center><strong>CIERRE DE CAJA</strong><br>${cierre.id}<br>Fecha Arqueo: ${a.fechaSel}<br>Cajero: ${cierre.usuario}</center>
+        <hr>
+        Efectivo COP: $${cierre.vCOP.toLocaleString()}<br>
+        Nequi COP: $${cierre.vNequi.toLocaleString()}<br>
+        Dolares USD: ${cierre.vUSD} USD<br>
+        Bolivares VES: ${cierre.vVES} VES<br>
+        <strong>Total Vendido: $${cierre.totalVendidoCOP.toLocaleString()}</strong><br>
+        Gastos Facturas: -$${cierre.gastosCOP.toLocaleString()}<br>
+        <hr>
+        <strong>A ENTREGAR: $${cierre.esperadoCOP.toLocaleString()}</strong><br>
+        Entregado Real: $${cierre.contadoCOP.toLocaleString()}<br>
+        <strong>Estado: ${cierre.estado}</strong><br>
+        <center><br>Firma Cajero: _______________</center>
+      `;
+      window.print();
+
+      await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "guardar_cierre", cierre })
+      });
+      alert("✅ Cierre de caja guardado correctamente");
+      document.getElementById("arq-contado").value = "";
+      cargarDatos();
     }
 
     function renderInventario() {
@@ -493,7 +800,7 @@
           img.src = e.target.result;
           img.onload = () => {
             const canvas = document.createElement("canvas");
-            const maxW = 400;
+            const maxW = 450;
             const scale = maxW / img.width;
             canvas.width = maxW;
             canvas.height = img.height * scale;
@@ -557,30 +864,34 @@
       const hoyStr = new Date().toISOString().slice(0, 10);
       const ahora = Date.now();
       const diaMs = 86400000;
-      let hoy = 0, ganHoy = 0, semAct = 0, ganSem = 0, semAnt = 0;
+      let hoy = 0, gastosHoy = 0, ganHoy = 0, semAct = 0, ganSem = 0;
 
-      DB.ventas.forEach(v => {
+      (DB.ventas || []).forEach(v => {
         const f = new Date(v.Fecha || v.fecha).getTime();
         const tot = Number(v.Total_COP || v.totalCOP) || 0;
         const gan = Number(v.Ganancia_COP || v.ganancia) || 0;
-        if ((v.Fecha || v.fecha).startsWith(hoyStr)) { hoy += tot; ganHoy += gan; }
+        if (String(v.Fecha || v.fecha).startsWith(hoyStr)) { hoy += tot; ganHoy += gan; }
         if (ahora - f <= 7 * diaMs) { semAct += tot; ganSem += gan; }
-        else if (ahora - f <= 14 * diaMs) { semAnt += tot; }
       });
 
-      const varPct = semAnt > 0 ? (((semAct - semAnt) / semAnt) * 100).toFixed(1) : 100;
+      (DB.gastos || []).forEach(g => {
+        if (String(g.Fecha || g.fecha).startsWith(hoyStr)) {
+          gastosHoy += Number(g.Equiv_COP || g.equivCOP) || 0;
+        }
+      });
+
       document.getElementById("stat-hoy").innerText = "$" + Math.round(hoy).toLocaleString();
+      document.getElementById("stat-gastos-hoy").innerText = "-$" + Math.round(gastosHoy).toLocaleString();
       document.getElementById("stat-gan-hoy").innerText = "$" + Math.round(ganHoy).toLocaleString();
       document.getElementById("stat-sem-act").innerText = "$" + Math.round(semAct).toLocaleString();
       document.getElementById("stat-gan-sem").innerText = "$" + Math.round(ganSem).toLocaleString();
-      document.getElementById("stat-var").innerText = (varPct >= 0 ? "+" : "") + varPct + "%";
 
-      document.getElementById("ventas-table").innerHTML = DB.ventas.slice().reverse().slice(0, 20).map(v => `
+      document.getElementById("ventas-table").innerHTML = (DB.ventas || []).slice().reverse().slice(0, 20).map(v => `
         <tr>
           <td>${v.ID_Venta || v.id}</td>
           <td>${new Date(v.Fecha || v.fecha).toLocaleString()}</td>
           <td>${v.Usuario || v.usuario}</td>
-          <td>${v.Moneda_Pago || v.moneda}</td>
+          <td>${v.Metodo_Pago || v.metodoPago || v.Moneda_Pago || v.moneda}</td>
           <td>${v.Total_Moneda_Pago || v.totalMoneda}</td>
           <td>$${Math.round(v.Total_COP || v.totalCOP).toLocaleString()}</td>
           <td style="color:green; font-weight:bold;">$${Math.round(v.Ganancia_COP || v.ganancia || 0).toLocaleString()}</td>
