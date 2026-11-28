@@ -69,6 +69,25 @@
     .cuadre-ok { background: #d1fae5; color: #065f46; border: 1px solid #10b981; }
     .cuadre-sobra { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
     .cuadre-falta { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
+
+    /* MODAL GRANDE DE PESAJE / TECLADO TÁCTIL */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17, 24, 39, 0.78); z-index: 9999; justify-content: center; align-items: center; padding: 15px; }
+    .modal-peso { background: #fff; border-radius: 16px; width: 100%; max-width: 430px; padding: 22px; box-shadow: 0 20px 45px rgba(0,0,0,0.45); text-align: center; }
+    .modal-peso h3 { margin: 0 0 4px; font-size: 1.35rem; color: var(--primary); }
+    .modal-peso .sub-precio { color: var(--green); font-weight: bold; font-size: 1rem; margin-bottom: 14px; }
+    .peso-display-wrap { background: #f3f4f6; border: 2px solid var(--primary); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; }
+    .peso-input { width: 100%; border: none; background: transparent; font-size: 2.2rem; font-weight: bold; text-align: right; color: var(--primary); outline: none; }
+    .peso-calc-preview { font-size: 1rem; font-weight: bold; color: #374151; margin-bottom: 12px; background: #fef3c7; padding: 6px; border-radius: 6px; }
+    .quick-weights { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+    .quick-weights button { background: #e5e7eb; border: 1px solid #d1d5db; padding: 10px 4px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; cursor: pointer; }
+    .quick-weights button:hover { background: var(--accent); border-color: var(--accent); }
+    .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 15px; }
+    .numpad button { background: #f9fafb; border: 1px solid #d1d5db; padding: 16px; font-size: 1.45rem; font-weight: bold; border-radius: 10px; cursor: pointer; color: var(--primary); transition: 0.1s; }
+    .numpad button:active { background: #e5e7eb; transform: scale(0.97); }
+    .numpad button.key-del { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; }
+    .modal-actions button { padding: 14px; font-size: 1.05rem; border-radius: 10px; }
+
     #ticket-print { display: none; }
     @media print {
       body * { visibility: hidden; }
@@ -87,6 +106,47 @@
       <input type="password" id="log-pass" placeholder="Clave (ej: 1234)">
       <button class="btn" onclick="iniciarSesion()">Ingresar</button>
       <p id="log-msg" style="color:red; font-size:0.85rem;"></p>
+    </div>
+  </div>
+
+  <!-- MODAL GRANDE PARA PESAJE (KG / GRAMOS) -->
+  <div id="modal-peso-overlay" class="modal-overlay">
+    <div class="modal-peso">
+      <h3 id="mp-nombre">PRODUCTO</h3>
+      <div class="sub-precio" id="mp-precio-kg">Precio por Kg: $0 COP</div>
+      
+      <div class="peso-display-wrap">
+        <input type="text" id="mp-input" class="peso-input" placeholder="0.000" onkeyup="actualizarPreviewPeso(event)">
+      </div>
+      <div class="peso-calc-preview" id="mp-preview">0.000 Kg (0 g) = $0 COP</div>
+
+      <div class="quick-weights">
+        <button type="button" onclick="fijarPesoRapido('0.250')">250g<br><small>0.25</small></button>
+        <button type="button" onclick="fijarPesoRapido('0.500')">500g<br><small>0.50</small></button>
+        <button type="button" onclick="fijarPesoRapido('0.750')">750g<br><small>0.75</small></button>
+        <button type="button" onclick="fijarPesoRapido('1')">1 Kg<br><small>1.00</small></button>
+        <button type="button" onclick="fijarPesoRapido('2')">2 Kg<br><small>2.00</small></button>
+      </div>
+
+      <div class="numpad">
+        <button type="button" onclick="teclaPeso('1')">1</button>
+        <button type="button" onclick="teclaPeso('2')">2</button>
+        <button type="button" onclick="teclaPeso('3')">3</button>
+        <button type="button" onclick="teclaPeso('4')">4</button>
+        <button type="button" onclick="teclaPeso('5')">5</button>
+        <button type="button" onclick="teclaPeso('6')">6</button>
+        <button type="button" onclick="teclaPeso('7')">7</button>
+        <button type="button" onclick="teclaPeso('8')">8</button>
+        <button type="button" onclick="teclaPeso('9')">9</button>
+        <button type="button" onclick="teclaPeso('.')">.</button>
+        <button type="button" onclick="teclaPeso('0')">0</button>
+        <button type="button" class="key-del" onclick="borrarTeclaPeso()">⌫</button>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-red" onclick="cerrarModalPeso()">Cancelar</button>
+        <button type="button" class="btn btn-green" onclick="confirmarPesoModal()">✅ Agregar</button>
+      </div>
     </div>
   </div>
 
@@ -230,7 +290,7 @@
       </div>
     </div>
 
-    <!-- VISTA INVENTARIO (CON EDICIÓN Y ELIMINACIÓN COMPLETA) -->
+    <!-- VISTA INVENTARIO -->
     <div id="view-inventario" class="view">
       <div class="panel" id="panel-form-prod">
         <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -347,6 +407,7 @@
     let tasasObj = { COP: 1, USD: 4200, VES: 3 };
     let tasaBCVActual = 0;
     let datosArqueoActual = {};
+    let prodPesoPendiente = null;
 
     document.getElementById("arqueo-fecha").value = new Date().toISOString().slice(0, 10);
 
@@ -471,17 +532,75 @@
       renderPOS(filtrados);
     }
 
+    // LÓGICA DEL MODAL GRANDE DE PESO
+    function abrirModalPeso(prod) {
+      prodPesoPendiente = prod;
+      document.getElementById("mp-nombre").innerText = prod.Nombre;
+      document.getElementById("mp-precio-kg").innerText = `Precio por Kg: $${Number(prod.Precio_Unidad_COP).toLocaleString()} COP`;
+      const inp = document.getElementById("mp-input");
+      inp.value = "";
+      actualizarPreviewPeso();
+      document.getElementById("modal-peso-overlay").style.display = "flex";
+      setTimeout(() => inp.focus(), 50);
+    }
+
+    function cerrarModalPeso() {
+      prodPesoPendiente = null;
+      document.getElementById("modal-peso-overlay").style.display = "none";
+      document.getElementById("pos-search").focus();
+    }
+
+    function teclaPeso(char) {
+      const inp = document.getElementById("mp-input");
+      if (char === "." && inp.value.includes(".")) return;
+      if (char === "." && inp.value === "") inp.value = "0.";
+      else inp.value += char;
+      actualizarPreviewPeso();
+    }
+
+    function borrarTeclaPeso() {
+      const inp = document.getElementById("mp-input");
+      inp.value = inp.value.slice(0, -1);
+      actualizarPreviewPeso();
+    }
+
+    function fijarPesoRapido(val) {
+      document.getElementById("mp-input").value = val;
+      actualizarPreviewPeso();
+    }
+
+    function actualizarPreviewPeso(e) {
+      if (e && e.key === "Enter") { confirmarPesoModal(); return; }
+      if (e && e.key === "Escape") { cerrarModalPeso(); return; }
+      const inp = document.getElementById("mp-input");
+      inp.value = inp.value.replace(",", ".").replace(/[^0-9.]/g, "");
+      const kg = parseFloat(inp.value) || 0;
+      const gramos = Math.round(kg * 1000);
+      const precioKg = prodPesoPendiente ? Number(prodPesoPendiente.Precio_Unidad_COP) : 0;
+      const total = Math.round(kg * precioKg);
+      document.getElementById("mp-preview").innerText = `${kg.toFixed(3)} Kg (${gramos} g) = $${total.toLocaleString()} COP`;
+    }
+
+    function confirmarPesoModal() {
+      if (!prodPesoPendiente) return;
+      const kg = parseFloat(document.getElementById("mp-input").value);
+      if (!kg || kg <= 0) return alert("Ingresa una cantidad válida mayor a 0");
+      insertarItemCarrito(prodPesoPendiente, kg);
+      cerrarModalPeso();
+    }
+
     function agregarAlCarrito(codigo) {
       const prod = DB.productos.find(p => String(p.Codigo) === String(codigo));
       if (!prod) return;
 
-      let cantAgregar = 1;
       if (prod.Tipo === "PESO") {
-        const peso = prompt(`Ingrese peso en Kilogramos para ${prod.Nombre} (ej: 0.500 para 500g):`, "1");
-        if (!peso || isNaN(peso) || Number(peso) <= 0) return;
-        cantAgregar = Number(peso);
+        abrirModalPeso(prod);
+        return;
       }
+      insertarItemCarrito(prod, 1);
+    }
 
+    function insertarItemCarrito(prod, cantAgregar) {
       const existe = carrito.find(i => i.codigo === prod.Codigo);
       if (existe) {
         existe.cantidad = Number((existe.cantidad + cantAgregar).toFixed(3));
@@ -517,7 +636,7 @@
           <div class="cart-item">
             <div style="flex:1;">
               <strong>${item.nombre}</strong> ${aplicaMayor ? '<span style="color:green;font-size:0.75rem;">(Mayorista)</span>' : ''}<br>
-              <small>$${precioAplicado.toLocaleString()} x ${item.cantidad}</small>
+              <small>$${precioAplicado.toLocaleString()} x ${item.cantidad}${item.tipo === 'PESO' ? ' Kg' : ''}</small>
             </div>
             <div class="cart-controls">
               <input type="number" step="any" value="${item.cantidad}" onchange="cambiarCantidad(${idx}, this.value)">
@@ -817,7 +936,7 @@
       cargarDatos();
     }
 
-    // INVENTARIO (CREAR, EDITAR Y ELIMINAR)
+    // INVENTARIO
     function renderInventario() {
       const filtro = (document.getElementById("inv-search")?.value || "").toLowerCase().trim();
       const lista = DB.productos.filter(p => 
