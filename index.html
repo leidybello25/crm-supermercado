@@ -24,8 +24,10 @@
     .badge { padding: 4px 10px; border-radius: 12px; font-weight: bold; }
     .online { background: var(--green); color: #fff; }
     .offline { background: var(--red); color: #fff; }
-    .bcv-badge { background: #1e3a8a; color: #fff; cursor: pointer; border: 1px solid #3b82f6; transition: 0.2s; }
-    .bcv-badge:hover { background: #1d4ed8; }
+    .bcv-box { display: flex; flex-direction: column; align-items: flex-end; background: #1e3a8a; padding: 4px 12px; border-radius: 8px; border: 1px solid #3b82f6; cursor: pointer; transition: 0.2s; }
+    .bcv-box:hover { background: #1d4ed8; }
+    .bcv-main { font-weight: bold; color: #fff; font-size: 0.85rem; }
+    .bcv-note { font-size: 0.68rem; color: #bfdbfe; }
     .view { display: none; padding: 20px; max-width: 1400px; margin: auto; }
     .view.active { display: block; }
     .pos-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
@@ -87,7 +89,10 @@
         <button class="admin-only" onclick="cambiarVista('config', this)">⚙️ Tasas y Usuarios</button>
       </div>
       <div class="status-bar">
-        <span id="bcv-badge" class="badge bcv-badge" onclick="aplicarTasaBCV()" title="Clic para aplicar tasa BCV">🏦 BCV: Cargando...</span>
+        <div id="bcv-badge" class="bcv-box" onclick="aplicarTasaBCV()" title="Clic para aplicar o ingresar la tasa del lunes">
+          <span class="bcv-main" id="bcv-text">🏦 BCV: Cargando...</span>
+          <span class="bcv-note">Tasa último corte (clic para fijar tasa del lunes)</span>
+        </div>
         <span id="net-status" class="badge online">En línea</span>
         <button id="btn-sync" class="btn" style="width:auto; padding:4px 10px; display:none;" onclick="sincronizarOffline()">🔄 Sincronizar (<span id="off-count">0</span>)</button>
         <span id="user-display"></span>
@@ -234,32 +239,35 @@
     }
 
     function aplicarTasaBCV() {
-      if (!tasaBCVActual) return alert("Aún no se ha cargado la tasa BCV.");
       if (usuarioActual.Rol !== "ADMIN") return alert("Solo el administrador puede actualizar tasas.");
-      const factorBsPorPeso = (tasaBCVActual / tasasObj.USD).toFixed(4);
-      if (confirm(`Tasa Oficial BCV: ${tasaBCVActual} Bs/$\nCon tu dólar a $${tasasObj.USD} COP, el factor es ${factorBsPorPeso} Bs por cada Peso.\n\n¿Aplicar ahora?`)) {
+      const sugerida = tasaBCVActual || "";
+      const nuevaTasa = prompt(`La tasa mostrada (${sugerida} Bs/$) corresponde al último corte.\n\nSi deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela aquí (ej: 928.55):`, sugerida);
+      if (!nuevaTasa || isNaN(nuevaTasa) || Number(nuevaTasa) <= 0) return;
+
+      const factorBsPorPeso = (Number(nuevaTasa) / tasasObj.USD).toFixed(4);
+      if (confirm(`Con tasa BCV a ${nuevaTasa} Bs/$ y dólar a $${tasasObj.USD} COP, el factor es ${factorBsPorPeso} Bs por Peso.\n\n¿Aplicar ahora?`)) {
         document.getElementById("cfg-ves").value = factorBsPorPeso;
         guardarTasas();
       }
     }
 
     async function procesarDB() {
-      const badge = document.getElementById("bcv-badge");
+      const bcvTxt = document.getElementById("bcv-text");
       if (DB.bcv && Number(DB.bcv) > 0) {
         tasaBCVActual = Number(DB.bcv).toFixed(2);
-        badge.innerText = `🏦 BCV Oficial: ${tasaBCVActual} Bs/$`;
+        bcvTxt.innerText = `🏦 BCV: ${tasaBCVActual} Bs/$`;
       } else {
         try {
           const res = await fetch("https://ve.dolarapi.com/v1/dolares/oficial");
           const data = await res.json();
           if (data.promedio) {
             tasaBCVActual = Number(data.promedio).toFixed(2);
-            badge.innerText = `🏦 BCV: ${tasaBCVActual} Bs/$`;
+            bcvTxt.innerText = `🏦 BCV: ${tasaBCVActual} Bs/$`;
           } else {
-            badge.innerText = "🏦 BCV: Manual";
+            bcvTxt.innerText = "🏦 BCV: Manual";
           }
         } catch (e) {
-          badge.innerText = "🏦 BCV: Sin red";
+          bcvTxt.innerText = "🏦 BCV: Sin red";
         }
       }
 
