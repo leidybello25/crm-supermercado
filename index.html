@@ -31,6 +31,13 @@
     .login-brand { font-size: 0.78rem; color: var(--muted); margin-bottom: 18px; font-weight: 600; letter-spacing: 0.5px; }
     .login-box input { width: 100%; padding: 12px; margin: 8px 0; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; transition: 0.2s; }
     .login-box input:focus { outline: none; border-color: var(--primary); }
+    .legal-login-note { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 0.72rem; color: var(--muted); line-height: 1.35; text-align: left; }
+    .legal-login-note a { color: var(--blue); font-weight: 700; text-decoration: underline; cursor: pointer; }
+    .app-legal-footer { text-align: center; font-size: 0.75rem; color: var(--muted); padding: 14px 16px 24px; border-top: 1px solid var(--border); margin-top: 20px; background: #fff; }
+    .app-legal-footer a { color: var(--blue); font-weight: 700; cursor: pointer; text-decoration: underline; }
+    .modal-legal { background: #fff; border-radius: 16px; width: 100%; max-width: 520px; padding: 22px; box-shadow: 0 20px 45px rgba(0,0,0,0.45); text-align: left; max-height: 85vh; overflow-y: auto; }
+    .modal-legal h3 { margin: 0 0 10px; color: var(--primary); font-size: 1.15rem; }
+    .modal-legal p, .modal-legal li { font-size: 0.86rem; color: #334155; line-height: 1.45; }
 
     /* BUTTONS */
     .btn { background: var(--accent); color: #000; border: none; padding: 11px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; width: 100%; font-size: 0.95rem; transition: 0.15s; }
@@ -177,6 +184,9 @@
       <input type="password" id="log-pass" placeholder="Clave (ej: 1234)">
       <button class="btn" style="margin-top:8px;" onclick="iniciarSesion()">Ingresar al Sistema</button>
       <p id="log-msg" style="color:var(--red); font-size:0.85rem; margin-bottom:0;"></p>
+      <div class="legal-login-note">
+        <strong>⚖️ Aviso Legal:</strong> Herramienta de control administrativo interno. <strong>No sustituye máquina fiscal homologada ni facturación fiscal SENIAT.</strong> Al ingresar aceptas los <a onclick="abrirModalLegal()">Términos de Uso y Aviso Fiscal</a>.
+      </div>
     </div>
   </div>
 
@@ -218,6 +228,21 @@
         <button type="button" class="btn btn-red" onclick="cerrarModalPeso()">Cancelar</button>
         <button type="button" class="btn btn-green" onclick="confirmarPesoModal()">✅ Agregar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE TÉRMINOS DE USO Y AVISO LEGAL FISCAL -->
+  <div id="modal-legal-overlay" class="modal-overlay" onclick="if(event.target===this) cerrarModalLegal()">
+    <div class="modal-legal">
+      <h3>⚖️ Términos de Uso y Aviso Legal Fiscal</h3>
+      <p><strong>1. Naturaleza del Sistema:</strong> Este software (CRM POS) es una herramienta estrictamente de <strong>control administrativo, gestión de inventario y registro interno</strong> proporcionada como servicio tecnológico por <strong>Belloi.shop</strong>.</p>
+      <p><strong>2. Cumplimiento Tributario (SENIAT):</strong> Este sistema <strong>NO sustituye una máquina fiscal homologada ni la facturación fiscal o digital exigida por la legislación tributaria vigente en la República Bolivariana de Venezuela (SENIAT)</strong>.</p>
+      <ul>
+        <li>Los comprobantes o tickets emitidos por esta plataforma tienen carácter exclusivamente informativo y de control interno (<em>Nota de Entrega / Comprobante No Fiscal</em>).</li>
+        <li>El comercio o cliente suscribiente es el único responsable de emitir su factura fiscal legal por los medios autorizados por el SENIAT y cumplir con sus deberes formales y tributarios.</li>
+      </ul>
+      <p><strong>3. Propiedad y Respaldo de Datos:</strong> La información operativa, productos, ventas e imágenes se almacenan en la cuenta de Google vinculada al cliente, siendo responsabilidad del titular mantener el resguardo y confidencialidad de sus credenciales.</p>
+      <button type="button" class="btn btn-dark" style="margin-top:10px;" onclick="cerrarModalLegal()">Entendido y Cerrar</button>
     </div>
   </div>
 
@@ -554,6 +579,9 @@
         </div>
       </div>
     </div>
+    <footer class="app-legal-footer">
+      ⚖️ <strong>Aviso Legal:</strong> Sistema de control administrativo interno. No sustituye máquina fiscal homologada ni facturación fiscal SENIAT. El comercio debe emitir su factura legal por su vía autorizada. · <a onclick="abrirModalLegal()">Ver Términos Completos</a>
+    </footer>
   </div>
 
   <!-- TICKET IMPRESIÓN -->
@@ -1042,7 +1070,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
         Pago: ${v.metodoPago}<br>
         <strong>TOTAL: ${v.totalMoneda} ${v.moneda}</strong><br>
         Recibido: ${v.recibido || 0} | Vuelto: ${v.vuelto || 0}<br>
-        <center><br>¡Gracias por su compra!</center>
+        <center><br>COMPROBANTE DE CONTROL INTERNO<br>(NO SUSTITUYE FACTURA FISCAL)<br>¡Gracias por su compra!</center>
       `;
       window.print();
     }
@@ -1716,6 +1744,9 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
       alert("✅ Ventas sincronizadas");
       cargarDatos();
     }
+
+    function abrirModalLegal() { document.getElementById("modal-legal-overlay").style.display = "flex"; }
+    function cerrarModalLegal() { document.getElementById("modal-legal-overlay").style.display = "none"; }
 
     window.addEventListener("online", actualizarEstadoRed);
     window.addEventListener("offline", actualizarEstadoRed);
