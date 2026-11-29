@@ -55,6 +55,7 @@
     .row-flex { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; gap: 8px; }
     .row-flex input, .row-flex select { padding: 6px; border: 1px solid #d1d5db; border-radius: 6px; width: 175px; text-align: right; }
     .vuelto-box { background: #ecfdf5; border: 1px solid #10b981; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+    .split-box { background: #eff6ff; border: 1px solid #93c5fd; border-radius: 8px; padding: 8px 10px; margin-top: 6px; display: none; }
     .vuelto-valor { font-size: 1.2rem; font-weight: bold; color: #065f46; }
     .total-big { font-size: 1.5rem; font-weight: bold; color: var(--primary); }
     .panel { background: var(--card); padding: 20px; border-radius: 10px; margin-bottom: 20px; }
@@ -209,12 +210,34 @@
             </div>
             <div class="row-flex">
               <span>Método de Pago:</span>
-              <select id="sel-metodo" onchange="recalcularTotal()">
+              <select id="sel-metodo" onchange="toggleSplitPago()">
                 <option value="EFECTIVO_COP">Efectivo Pesos (COP)</option>
                 <option value="NEQUI">Transferencia Nequi (COP)</option>
                 <option value="EFECTIVO_USD">Dólares (USD)</option>
                 <option value="BOLIVARES_VES">Bolívares (VES)</option>
+                <option value="DIVIDIDO">🔀 Dividir Pago (Mixto)</option>
               </select>
+            </div>
+            <div id="split-panel" class="split-box">
+              <div class="row-flex" style="margin:0 0 6px;">
+                <select id="sel-pago-1" onchange="recalcularTotal()" style="width:125px; text-align:left;">
+                  <option value="EFECTIVO_COP">Efectivo COP</option>
+                  <option value="NEQUI">Nequi COP</option>
+                  <option value="EFECTIVO_USD">Dólares USD</option>
+                  <option value="BOLIVARES_VES">Bolívares VES</option>
+                </select>
+                <input type="number" step="any" id="inp-pago-1" placeholder="Monto 1" oninput="recalcularTotal()" style="width:130px;">
+              </div>
+              <div class="row-flex" style="margin:0 0 4px;">
+                <select id="sel-pago-2" onchange="recalcularTotal()" style="width:125px; text-align:left;">
+                  <option value="NEQUI">Nequi COP</option>
+                  <option value="EFECTIVO_COP">Efectivo COP</option>
+                  <option value="EFECTIVO_USD">Dólares USD</option>
+                  <option value="BOLIVARES_VES">Bolívares VES</option>
+                </select>
+                <input type="number" step="any" id="inp-pago-2" placeholder="Monto 2" oninput="recalcularTotal()" style="width:130px;">
+              </div>
+              <div style="font-size:0.78rem; color:#1e40af; text-align:right;" id="lbl-split-estado">Falta: $0 COP</div>
             </div>
             <div class="row-flex" style="margin-top:10px; border-top:2px solid #111827; padding-top:8px;">
               <span class="total-big">TOTAL:</span>
@@ -614,6 +637,10 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
       carrito = [];
       document.getElementById("inp-ajuste").value = 0;
       document.getElementById("inp-recibido").value = "";
+      document.getElementById("inp-pago-1").value = "";
+      document.getElementById("inp-pago-2").value = "";
+      document.getElementById("sel-metodo").value = "EFECTIVO_COP";
+      toggleSplitPago();
       renderCarrito();
       renderTicketsEspera();
       document.getElementById("pos-search").focus();
@@ -787,6 +814,19 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
       recalcularTotal();
     }
 
+    function toggleSplitPago() {
+      const esDiv = document.getElementById("sel-metodo").value === "DIVIDIDO";
+      document.getElementById("split-panel").style.display = esDiv ? "block" : "none";
+      recalcularTotal();
+    }
+
+    function convertirACOP(metodo, monto) {
+      const m = Number(monto) || 0;
+      if (metodo === "EFECTIVO_USD" || metodo === "USD") return m * (tasasObj.USD || 4200);
+      if (metodo === "BOLIVARES_VES" || metodo === "VES") return m / (tasasObj.VES || 3);
+      return m;
+    }
+
     function recalcularTotal() {
       let subtotal = 0;
       let costoTotal = 0;
@@ -802,21 +842,44 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
 
       let moneda = "COP";
       let totalFinal = totalCOP;
-      if (metodoPago === "EFECTIVO_USD") { moneda = "USD"; totalFinal = Number((totalCOP / tasasObj.USD).toFixed(2)); }
-      if (metodoPago === "BOLIVARES_VES") { moneda = "VES"; totalFinal = Number((totalCOP * tasasObj.VES).toFixed(2)); }
-      if (metodoPago === "NEQUI") { moneda = "NEQUI"; totalFinal = Math.round(totalCOP); }
+      let recibido = 0;
+      let vuelto = 0;
+      let desglosePago = null;
 
-      const recibidoRaw = document.getElementById("inp-recibido").value;
-      const recibido = recibidoRaw === "" ? 0 : Number(recibidoRaw);
-      const vuelto = recibidoRaw === "" ? 0 : Math.max(0, Number((recibido - Number(totalFinal)).toFixed(2)));
+      if (metodoPago === "DIVIDIDO") {
+        const m1 = document.getElementById("sel-pago-1").value;
+        const raw1 = Number(document.getElementById("inp-pago-1").value) || 0;
+        const m2 = document.getElementById("sel-pago-2").value;
+        const raw2 = Number(document.getElementById("inp-pago-2").value) || 0;
+        const cop1 = convertirACOP(m1, raw1);
+        const cop2 = convertirACOP(m2, raw2);
+        const cubiertoCOP = cop1 + cop2;
+        const restanteCOP = Math.round(totalCOP - cubiertoCOP);
+        vuelto = Math.max(0, Math.round(cubiertoCOP - totalCOP));
+        recibido = Math.round(cubiertoCOP);
+        desglosePago = { m1, raw1, cop1: Math.round(cop1), m2, raw2, cop2: Math.round(cop2) };
+        document.getElementById("lbl-split-estado").innerText = restanteCOP > 0
+          ? `Falta por cubrir: $${restanteCOP.toLocaleString()} COP`
+          : `Cubierto: $${Math.round(cubiertoCOP).toLocaleString()} COP`;
+        document.getElementById("lbl-total").innerText = `$${Math.round(totalCOP).toLocaleString()} COP`;
+        document.getElementById("lbl-vuelto").innerText = `$${vuelto.toLocaleString()} COP`;
+      } else {
+        if (metodoPago === "EFECTIVO_USD") { moneda = "USD"; totalFinal = Number((totalCOP / tasasObj.USD).toFixed(2)); }
+        if (metodoPago === "BOLIVARES_VES") { moneda = "VES"; totalFinal = Number((totalCOP * tasasObj.VES).toFixed(2)); }
+        if (metodoPago === "NEQUI") { moneda = "NEQUI"; totalFinal = Math.round(totalCOP); }
+
+        const recibidoRaw = document.getElementById("inp-recibido").value;
+        recibido = recibidoRaw === "" ? 0 : Number(recibidoRaw);
+        vuelto = recibidoRaw === "" ? 0 : Math.max(0, Number((recibido - Number(totalFinal)).toFixed(2)));
+
+        document.getElementById("lbl-total").innerText = `${(moneda === 'COP' || moneda === 'NEQUI') ? '$' + Math.round(totalFinal).toLocaleString() : Number(totalFinal).toLocaleString()} ${moneda}`;
+        document.getElementById("lbl-vuelto").innerText = (moneda === 'COP' || moneda === 'NEQUI')
+          ? `$${Math.round(vuelto).toLocaleString()} COP`
+          : `${vuelto.toFixed(2)} ${moneda}`;
+      }
 
       document.getElementById("lbl-subtotal").innerText = "$" + Math.round(subtotal).toLocaleString();
-      document.getElementById("lbl-total").innerText = `${(moneda === 'COP' || moneda === 'NEQUI') ? '$' + Math.round(totalFinal).toLocaleString() : Number(totalFinal).toLocaleString()} ${moneda}`;
-      document.getElementById("lbl-vuelto").innerText = (moneda === 'COP' || moneda === 'NEQUI')
-        ? `$${Math.round(vuelto).toLocaleString()} COP`
-        : `${vuelto.toFixed(2)} ${moneda}`;
-
-      return { subtotal, ajuste, totalCOP, ganancia, moneda, metodoPago, totalFinal, recibido, vuelto };
+      return { subtotal, ajuste, totalCOP, ganancia, moneda, metodoPago, totalFinal, recibido, vuelto, desglosePago };
     }
 
     async function procesarVenta() {
@@ -835,7 +898,8 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
         metodoPago: calc.metodoPago,
         totalMoneda: calc.totalFinal,
         recibido: calc.recibido,
-        vuelto: calc.vuelto
+        vuelto: calc.vuelto,
+        desglosePago: calc.desglosePago
       };
 
       venta.items.forEach(it => {
@@ -1097,8 +1161,22 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
           const metodo = v.Metodo_Pago || v.metodoPago || v.Moneda_Pago || v.moneda;
           const totCOP = Number(v.Total_COP || v.totalCOP) || 0;
           const totOrig = Number(v.Total_Moneda_Pago || v.totalMoneda) || 0;
+          let dg = v.desglosePago || null;
+          if (!dg && v.Desglose_JSON) {
+            try { dg = typeof v.Desglose_JSON === "string" ? JSON.parse(v.Desglose_JSON) : v.Desglose_JSON; } catch (e) { dg = null; }
+          }
 
-          if (metodo === "NEQUI") {
+          if (metodo === "DIVIDIDO" && dg) {
+            const partes = [[dg.m1, dg.raw1, dg.cop1], [dg.m2, dg.raw2, dg.cop2]];
+            partes.forEach(([pm, praw, pcop]) => {
+              const c = Number(pcop) || 0;
+              const r = Number(praw) || 0;
+              if (pm === "NEQUI") vNequi += c;
+              else if (pm === "EFECTIVO_USD" || pm === "USD") { vUSD += r; vUSDCOP += c; }
+              else if (pm === "BOLIVARES_VES" || pm === "VES") { vVES += r; vVESCOP += c; }
+              else vCOP += c;
+            });
+          } else if (metodo === "NEQUI") {
             vNequi += totCOP;
           } else if (metodo === "EFECTIVO_USD" || metodo === "USD") {
             vUSD += totOrig;
