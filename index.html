@@ -454,13 +454,16 @@
   <div id="ticket-print"></div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbwvQpbQH1N_hNkCa4wUQE8TGvcsp5YZfskJrTvrYHSv-EEBM7NmeNuBzckPc1B60rO-/exec";
+    const API_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbwvQpbQH1N_hNkCa4wUQE8TGvcsp5YZfskJrTvrYHSv-EEBM7NmeNuBzckPc1B60rO-/exec";
     const LICENCIA_API_URL = "https://script.google.com/macros/s/AKfycbwESuTmA8YOMNo1hN2fIYuYNJzbZ6FwoArIGRm0RSZDA8jf2dt26aDX7Ag5Ir-WA-lZyQ/exec";
-    const CLIENTE_ID = "CLI-001"; // Cambia este ID por cada cliente clonado
+    const urlParams = new URLSearchParams(window.location.search);
+    const CLIENTE_ID = (urlParams.get("id") || localStorage.getItem("crm_cliente_id") || "CLI-001").trim().toUpperCase();
+    if (urlParams.get("id")) localStorage.setItem("crm_cliente_id", CLIENTE_ID);
+    let API_URL = localStorage.getItem("crm_api_url_" + CLIENTE_ID) || API_URL_DEFAULT;
     let DB = { productos: [], ventas: [], usuarios: [], tasas: [], gastos: [], cierres: [], devoluciones: [], bcv: 0 };
     let usuarioActual = null;
     let carrito = [];
-    let ticketsEspera = JSON.parse(localStorage.getItem("crm_tickets_espera") || "[]");
+    let ticketsEspera = JSON.parse(localStorage.getItem("crm_tickets_espera_" + CLIENTE_ID) || "[]");
     let tasasObj = { COP: 1, USD: 4200, VES: 3 };
     let tasaBCVActual = 0;
     let datosArqueoActual = {};
@@ -469,8 +472,25 @@
 
     document.getElementById("arqueo-fecha").value = new Date().toISOString().slice(0, 10);
 
+    async function verificarLicenciaCliente() {
+      try {
+        const res = await fetch(`${LICENCIA_API_URL}?id=${encodeURIComponent(CLIENTE_ID)}`);
+        const lic = await res.json();
+        if (lic && lic.apiUrl) {
+          API_URL = lic.apiUrl;
+          localStorage.setItem("crm_api_url_" + CLIENTE_ID, API_URL);
+        }
+        localStorage.setItem("crm_licencia_cache_" + CLIENTE_ID, JSON.stringify(lic));
+        return lic;
+      } catch (e) {
+        const cache = localStorage.getItem("crm_licencia_cache_" + CLIENTE_ID);
+        return cache ? JSON.parse(cache) : { activo: true };
+      }
+    }
+
     async function cargarDatos() {
-      const cache = localStorage.getItem("crm_db");
+      await verificarLicenciaCliente();
+      const cache = localStorage.getItem("crm_db_" + CLIENTE_ID);
       if (cache) { DB = JSON.parse(cache); await procesarDB(); }
 
       if (navigator.onLine) {
@@ -479,7 +499,7 @@
           const json = await res.json();
           if (json.status === "ok") {
             DB = json.data;
-            localStorage.setItem("crm_db", JSON.stringify(DB));
+            localStorage.setItem("crm_db_" + CLIENTE_ID, JSON.stringify(DB));
             await procesarDB();
           }
         } catch (e) { console.log("Modo local activo"); }
@@ -537,18 +557,6 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
       recalcularTotal();
     }
 
-    async function verificarLicenciaCliente() {
-      try {
-        const res = await fetch(`${LICENCIA_API_URL}?id=${encodeURIComponent(CLIENTE_ID)}`);
-        const lic = await res.json();
-        localStorage.setItem("crm_licencia_cache", JSON.stringify(lic));
-        return lic;
-      } catch (e) {
-        const cache = localStorage.getItem("crm_licencia_cache");
-        return cache ? JSON.parse(cache) : { activo: true };
-      }
-    }
-
     async function iniciarSesion() {
       const u = document.getElementById("log-user").value.trim();
       const p = document.getElementById("log-pass").value.trim();
@@ -602,7 +610,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
         ajuste: document.getElementById("inp-ajuste").value,
         metodo: document.getElementById("sel-metodo").value
       });
-      localStorage.setItem("crm_tickets_espera", JSON.stringify(ticketsEspera));
+      localStorage.setItem("crm_tickets_espera_" + CLIENTE_ID, JSON.stringify(ticketsEspera));
       carrito = [];
       document.getElementById("inp-ajuste").value = 0;
       document.getElementById("inp-recibido").value = "";
@@ -629,7 +637,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
       document.getElementById("inp-ajuste").value = t.ajuste || 0;
       document.getElementById("sel-metodo").value = t.metodo || "EFECTIVO_COP";
       ticketsEspera.splice(idx, 1);
-      localStorage.setItem("crm_tickets_espera", JSON.stringify(ticketsEspera));
+      localStorage.setItem("crm_tickets_espera_" + CLIENTE_ID, JSON.stringify(ticketsEspera));
       renderCarrito();
       renderTicketsEspera();
     }
@@ -835,7 +843,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
         if (p) p.Stock = Math.max(0, Number(p.Stock) - it.cantidad);
       });
       DB.ventas.push(venta);
-      localStorage.setItem("crm_db", JSON.stringify(DB));
+      localStorage.setItem("crm_db_" + CLIENTE_ID, JSON.stringify(DB));
 
       imprimirTicket(venta);
       carrito = [];
@@ -847,9 +855,9 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
       if (navigator.onLine) {
         fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "guardar_venta", venta }) });
       } else {
-        const cola = JSON.parse(localStorage.getItem("crm_offline_ventas") || "[]");
+        const cola = JSON.parse(localStorage.getItem("crm_offline_ventas_" + CLIENTE_ID) || "[]");
         cola.push(venta);
-        localStorage.setItem("crm_offline_ventas", JSON.stringify(cola));
+        localStorage.setItem("crm_offline_ventas_" + CLIENTE_ID, JSON.stringify(cola));
         actualizarEstadoRed();
       }
     }
@@ -1483,7 +1491,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
 
     function actualizarEstadoRed() {
       const badge = document.getElementById("net-status");
-      const cola = JSON.parse(localStorage.getItem("crm_offline_ventas") || "[]");
+      const cola = JSON.parse(localStorage.getItem("crm_offline_ventas_" + CLIENTE_ID) || "[]");
       if (navigator.onLine) {
         badge.className = "badge online"; badge.innerText = "En línea";
       } else {
@@ -1494,11 +1502,11 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
     }
 
     async function sincronizarOffline() {
-      const cola = JSON.parse(localStorage.getItem("crm_offline_ventas") || "[]");
+      const cola = JSON.parse(localStorage.getItem("crm_offline_ventas_" + CLIENTE_ID) || "[]");
       for (let venta of cola) {
         await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "guardar_venta", venta }) });
       }
-      localStorage.removeItem("crm_offline_ventas");
+      localStorage.removeItem("crm_offline_ventas_" + CLIENTE_ID);
       alert("✅ Ventas sincronizadas");
       cargarDatos();
     }
