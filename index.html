@@ -3,99 +3,160 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CRM POS Supermercado</title>
+  <title>CRM POS | Belloi.shop</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
-    :root { --primary: #111827; --accent: #f59e0b; --bg: #f3f4f6; --card: #ffffff; --text: #1f2937; --green: #10b981; --red: #ef4444; --blue: #2563eb; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
-    #login-screen { display: flex; justify-content: center; align-items: center; height: 100vh; background: var(--primary); }
-    .login-box { background: var(--card); padding: 2rem; border-radius: 12px; width: 320px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
-    .login-box h2 { margin-top: 0; color: var(--primary); }
-    .login-box input { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #d1d5db; border-radius: 6px; }
-    .btn { background: var(--accent); color: #000; border: none; padding: 10px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; }
-    .btn:hover { opacity: 0.9; }
+    :root {
+      --primary: #0f172a;
+      --primary-light: #1e293b;
+      --accent: #facc15;
+      --accent-hover: #eab308;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #10b981;
+      --red: #ef4444;
+      --blue: #2563eb;
+      --shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); -webkit-tap-highlight-color: transparent; }
+
+    /* LOGIN */
+    #login-screen { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 16px; }
+    .login-box { background: var(--card); padding: 2rem 1.75rem; border-radius: 16px; width: 100%; max-width: 350px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.35); border-top: 5px solid var(--accent); }
+    .login-box h2 { margin: 0 0 6px; color: var(--primary); font-size: 1.5rem; }
+    .login-brand { font-size: 0.78rem; color: var(--muted); margin-bottom: 18px; font-weight: 600; letter-spacing: 0.5px; }
+    .login-box input { width: 100%; padding: 12px; margin: 8px 0; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; transition: 0.2s; }
+    .login-box input:focus { outline: none; border-color: var(--primary); }
+
+    /* BUTTONS */
+    .btn { background: var(--accent); color: #000; border: none; padding: 11px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; width: 100%; font-size: 0.95rem; transition: 0.15s; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:active { transform: scale(0.98); }
     .btn-dark { background: var(--primary); color: #fff; }
+    .btn-dark:hover { background: var(--primary-light); }
     .btn-green { background: var(--green); color: #fff; }
     .btn-red { background: var(--red); color: #fff; }
     .btn-blue { background: var(--blue); color: #fff; }
-    .btn-sm { padding: 5px 9px; font-size: 0.8rem; width: auto; border-radius: 4px; border: none; cursor: pointer; font-weight: bold; }
-    header { background: var(--primary); color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .nav-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-    .nav-tabs button { background: transparent; color: #d1d5db; border: none; padding: 8px 12px; cursor: pointer; font-weight: bold; border-radius: 6px; font-size: 0.88rem; }
-    .nav-tabs button.active { background: var(--accent); color: #000; }
-    .status-bar { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; flex-wrap: wrap; }
-    .badge { padding: 4px 10px; border-radius: 12px; font-weight: bold; }
-    .online { background: var(--green); color: #fff; }
-    .offline { background: var(--red); color: #fff; }
-    .bcv-box { display: flex; flex-direction: column; align-items: flex-end; background: #1e3a8a; padding: 4px 12px; border-radius: 8px; border: 1px solid #3b82f6; cursor: pointer; transition: 0.2s; }
-    .bcv-box:hover { background: #1d4ed8; }
-    .bcv-main { font-weight: bold; color: #fff; font-size: 0.85rem; }
-    .bcv-note { font-size: 0.68rem; color: #bfdbfe; }
-    .view { display: none; padding: 20px; max-width: 1400px; margin: auto; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; width: auto; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }
+
+    /* COMPACT MODERN HEADER */
+    header { background: var(--primary); color: #fff; padding: 10px 14px 8px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.18); }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .brand-pill { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 0.95rem; color: var(--accent); }
+    .status-bar { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; flex-wrap: wrap; }
+    .badge { padding: 4px 9px; border-radius: 999px; font-weight: 700; font-size: 0.74rem; }
+    .online { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid #10b981; }
+    .offline { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid #ef4444; }
+    .bcv-box { display: flex; align-items: center; gap: 6px; background: rgba(37,99,235,0.25); padding: 4px 10px; border-radius: 999px; border: 1px solid #3b82f6; cursor: pointer; transition: 0.2s; }
+    .bcv-box:hover { background: rgba(37,99,235,0.45); }
+    .bcv-main { font-weight: 700; color: #fff; font-size: 0.76rem; }
+    .bcv-note { font-size: 0.68rem; color: #93c5fd; }
+    @media(max-width: 650px) { .bcv-note { display: none; } }
+
+    /* HORIZONTAL SCROLLABLE NAV TABS ON MOBILE */
+    .nav-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; -ms-overflow-style: none; }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .nav-tabs button { background: var(--primary-light); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.08); padding: 7px 12px; cursor: pointer; font-weight: 600; border-radius: 999px; font-size: 0.82rem; white-space: nowrap; flex-shrink: 0; transition: 0.15s; }
+    .nav-tabs button.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 800; }
+
+    /* VIEWS & POS LAYOUT */
+    .view { display: none; padding: 14px; max-width: 1400px; margin: auto; }
     .view.active { display: block; }
-    .pos-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; }
-    @media(max-width: 900px) { .pos-grid { grid-template-columns: 1fr; } }
-    .search-bar { width: 100%; padding: 12px; font-size: 1.1rem; border: 2px solid var(--primary); border-radius: 8px; margin-bottom: 15px; }
-    .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 12px; max-height: 70vh; overflow-y: auto; }
-    .prod-card { background: var(--card); border-radius: 8px; padding: 8px; text-align: center; cursor: pointer; border: 1px solid #e5e7eb; transition: 0.15s; }
+    .pos-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; }
+    @media(max-width: 900px) {
+      .pos-grid { grid-template-columns: 1fr; }
+      .view { padding-bottom: 85px; }
+    }
+
+    .search-bar { width: 100%; padding: 11px 14px; font-size: 0.95rem; border: 2px solid var(--primary); border-radius: 12px; margin-bottom: 12px; background: #fff; box-shadow: var(--shadow); }
+    .search-bar:focus { outline: none; border-color: var(--accent); }
+
+    .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; max-height: 72vh; overflow-y: auto; padding-right: 2px; }
+    @media(max-width: 500px) { .products-grid { grid-template-columns: repeat(2, 1fr); max-height: 52vh; } }
+    .prod-card { background: var(--card); border-radius: 12px; padding: 8px; text-align: center; cursor: pointer; border: 1.5px solid var(--border); transition: 0.15s; box-shadow: 0 2px 6px rgba(0,0,0,0.03); display: flex; flex-direction: column; justify-content: space-between; }
     .prod-card:hover { border-color: var(--accent); transform: translateY(-2px); }
-    .prod-card img { width: 100%; height: 85px; object-fit: cover; border-radius: 6px; background: #e5e7eb; }
-    .prod-card .title { font-weight: bold; font-size: 0.9rem; margin: 6px 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .prod-card .price { color: var(--green); font-weight: bold; font-size: 0.95rem; }
-    .prod-card .tag { font-size: 0.7rem; background: #e5e7eb; padding: 2px 6px; border-radius: 4px; }
-    .cart-box { background: var(--card); padding: 15px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); display: flex; flex-direction: column; min-height: 78vh; }
-    .cart-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .prod-card:active { transform: scale(0.98); }
+    .prod-card img { width: 100%; height: 86px; object-fit: cover; border-radius: 8px; background: #f8fafc; }
+    .prod-card .title { font-weight: 700; font-size: 0.86rem; margin: 6px 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+    .prod-card .price { color: var(--green); font-weight: 800; font-size: 0.98rem; margin-bottom: 4px; }
+    .prod-card .tag { font-size: 0.68rem; background: #f1f5f9; color: var(--muted); padding: 3px 6px; border-radius: 6px; font-weight: 600; }
+
+    /* CART BOX */
+    .cart-box { background: var(--card); padding: 14px; border-radius: 14px; box-shadow: var(--shadow); border: 1px solid var(--border); display: flex; flex-direction: column; min-height: 75vh; }
+    @media(max-width: 900px) { .cart-box { min-height: auto; } }
+    .cart-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
     .hold-strip { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-    .hold-chip { background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; padding: 4px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer; }
-    .cart-items { flex: 1; max-height: 36vh; overflow-y: auto; border-bottom: 1px solid #e5e7eb; }
-    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed #e5e7eb; font-size: 0.9rem; }
-    .cart-controls input { width: 65px; padding: 4px; text-align: center; }
+    .hold-chip { background: #fef9c3; border: 1px solid #facc15; color: #713f12; padding: 4px 9px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
+    .cart-items { flex: 1; max-height: 36vh; overflow-y: auto; border-bottom: 1px solid var(--border); }
+    .cart-empty-msg { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 24px 10px; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 0.88rem; }
+    .cart-controls { display: flex; align-items: center; }
+    .cart-controls input { width: 58px; padding: 5px; text-align: center; border: 1px solid var(--border); border-radius: 6px; font-weight: 700; }
     .checkout-panel { padding-top: 10px; }
-    .row-flex { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; gap: 8px; }
-    .row-flex input, .row-flex select { padding: 6px; border: 1px solid #d1d5db; border-radius: 6px; width: 175px; text-align: right; }
-    .vuelto-box { background: #ecfdf5; border: 1px solid #10b981; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
-    .split-box { background: #eff6ff; border: 1px solid #93c5fd; border-radius: 8px; padding: 8px 10px; margin-top: 6px; display: none; }
-    .vuelto-valor { font-size: 1.2rem; font-weight: bold; color: #065f46; }
-    .total-big { font-size: 1.5rem; font-weight: bold; color: var(--primary); }
-    .panel { background: var(--card); padding: 20px; border-radius: 10px; margin-bottom: 20px; }
-    .panel-edit-active { border: 2px solid var(--accent); background: #fffbeb; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-    .field-group label { display: block; font-size: 0.75rem; font-weight: bold; color: #4b5563; margin-bottom: 3px; }
-    .form-grid input, .form-grid select { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; }
-    table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; overflow-x: auto; display: block; }
+    .row-flex { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; gap: 8px; font-size: 0.9rem; }
+    .row-flex input, .row-flex select { padding: 7px 9px; border: 1.5px solid var(--border); border-radius: 8px; width: 175px; text-align: right; font-weight: 600; background: #fff; }
+    .vuelto-box { background: #ecfdf5; border: 1.5px solid #10b981; border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+    .split-box { background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 10px; padding: 8px 10px; margin-top: 6px; display: none; }
+    .vuelto-valor { font-size: 1.15rem; font-weight: 800; color: #065f46; }
+    .total-big { font-size: 1.45rem; font-weight: 800; color: var(--primary); }
+
+    /* FLOATING MOBILE CART BAR */
+    .mobile-cart-bar { display: none; }
+    @media(max-width: 900px) {
+      .mobile-cart-bar {
+        display: flex; position: fixed; bottom: 12px; left: 12px; right: 12px;
+        background: var(--primary); color: #fff; padding: 12px 16px; border-radius: 14px;
+        justify-content: space-between; align-items: center; z-index: 95;
+        box-shadow: 0 10px 25px rgba(15,23,42,0.35); border: 1.5px solid var(--accent);
+        cursor: pointer;
+      }
+      .mobile-cart-bar .mc-total { color: var(--accent); font-weight: 800; font-size: 1.05rem; }
+    }
+
+    /* PANELS & TABLES */
+    .panel { background: var(--card); padding: 18px; border-radius: 14px; margin-bottom: 16px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+    .panel h3 { margin-top: 0; font-size: 1.1rem; color: var(--primary); }
+    .panel-edit-active { border: 2px solid var(--accent); background: #fefce8; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
+    .field-group label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .form-grid input, .form-grid select { width: 100%; padding: 9px 10px; border: 1.5px solid var(--border); border-radius: 8px; background: #fff; font-size: 0.9rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.86rem; overflow-x: auto; display: block; }
     @media(min-width: 768px) { table { display: table; } }
-    th, td { padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: left; }
-    th { background: #f9fafb; }
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
-    .stat-card { background: var(--card); padding: 20px; border-radius: 10px; border-left: 5px solid var(--accent); }
-    .stat-card h4 { margin: 0 0 8px; color: #6b7280; font-size: 0.85rem; }
-    .stat-card .val { font-size: 1.4rem; font-weight: bold; }
-    .arqueo-box { background: #f9fafb; border: 1px solid #d1d5db; border-radius: 8px; padding: 15px; max-width: 600px; }
-    .arqueo-line { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #d1d5db; }
-    .alerta-cuadre { padding: 12px; border-radius: 8px; font-weight: bold; text-align: center; margin-top: 12px; font-size: 1.05rem; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 700; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-card { background: var(--card); padding: 16px; border-radius: 12px; border-left: 5px solid var(--accent); box-shadow: var(--shadow); }
+    .stat-card h4 { margin: 0 0 6px; color: var(--muted); font-size: 0.8rem; }
+    .stat-card .val { font-size: 1.35rem; font-weight: 800; }
+    .arqueo-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 15px; max-width: 600px; }
+    .arqueo-line { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 0.9rem; }
+    .alerta-cuadre { padding: 12px; border-radius: 10px; font-weight: 700; text-align: center; margin-top: 12px; font-size: 1rem; }
     .cuadre-ok { background: #d1fae5; color: #065f46; border: 1px solid #10b981; }
-    .cuadre-sobra { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .cuadre-sobra { background: #fef9c3; color: #854d0e; border: 1px solid #facc15; }
     .cuadre-falta { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
-    .ticket-detalle-card { background: #f9fafb; border: 1px solid #d1d5db; border-radius: 8px; padding: 14px; margin-top: 12px; }
+    .ticket-detalle-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 12px; }
 
     /* MODAL GRANDE DE PESAJE / TECLADO TÁCTIL */
-    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17, 24, 39, 0.78); z-index: 9999; justify-content: center; align-items: center; padding: 15px; }
-    .modal-peso { background: #fff; border-radius: 16px; width: 100%; max-width: 430px; padding: 22px; box-shadow: 0 20px 45px rgba(0,0,0,0.45); text-align: center; }
-    .modal-peso h3 { margin: 0 0 4px; font-size: 1.35rem; color: var(--primary); }
-    .modal-peso .sub-precio { color: var(--green); font-weight: bold; font-size: 1rem; margin-bottom: 14px; }
-    .peso-display-wrap { background: #f3f4f6; border: 2px solid var(--primary); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; }
-    .peso-input { width: 100%; border: none; background: transparent; font-size: 2.2rem; font-weight: bold; text-align: right; color: var(--primary); outline: none; }
-    .peso-calc-preview { font-size: 1rem; font-weight: bold; color: #374151; margin-bottom: 12px; background: #fef3c7; padding: 6px; border-radius: 6px; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); z-index: 9999; justify-content: center; align-items: center; padding: 15px; }
+    .modal-peso { background: #fff; border-radius: 18px; width: 100%; max-width: 420px; padding: 20px; box-shadow: 0 20px 45px rgba(0,0,0,0.45); text-align: center; }
+    .modal-peso h3 { margin: 0 0 4px; font-size: 1.3rem; color: var(--primary); }
+    .modal-peso .sub-precio { color: var(--green); font-weight: 700; font-size: 0.98rem; margin-bottom: 12px; }
+    .peso-display-wrap { background: #f1f5f9; border: 2px solid var(--primary); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; }
+    .peso-input { width: 100%; border: none; background: transparent; font-size: 2.1rem; font-weight: 800; text-align: right; color: var(--primary); outline: none; }
+    .peso-calc-preview { font-size: 0.98rem; font-weight: 700; color: #334155; margin-bottom: 12px; background: #fef9c3; padding: 7px; border-radius: 8px; }
     .quick-weights { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
-    .quick-weights button { background: #e5e7eb; border: 1px solid #d1d5db; padding: 10px 4px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; cursor: pointer; }
+    .quick-weights button { background: #f1f5f9; border: 1px solid var(--border); padding: 9px 4px; border-radius: 8px; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
     .quick-weights button:hover { background: var(--accent); border-color: var(--accent); }
-    .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 15px; }
-    .numpad button { background: #f9fafb; border: 1px solid #d1d5db; padding: 16px; font-size: 1.45rem; font-weight: bold; border-radius: 10px; cursor: pointer; color: var(--primary); transition: 0.1s; }
-    .numpad button:active { background: #e5e7eb; transform: scale(0.97); }
+    .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .numpad button { background: #f8fafc; border: 1px solid var(--border); padding: 15px; font-size: 1.4rem; font-weight: 700; border-radius: 12px; cursor: pointer; color: var(--primary); transition: 0.1s; }
+    .numpad button:active { background: #e2e8f0; transform: scale(0.97); }
     .numpad button.key-del { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
     .modal-actions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; }
-    .modal-actions button { padding: 14px; font-size: 1.05rem; border-radius: 10px; }
+    .modal-actions button { padding: 13px; font-size: 1rem; border-radius: 10px; }
 
     #ticket-print { display: none; }
     @media print {
@@ -111,10 +172,11 @@
   <div id="login-screen">
     <div class="login-box">
       <h2>🛒 CRM POS</h2>
+      <div class="login-brand">SISTEMA CONTABLE Y PUNTO DE VENTA</div>
       <input type="text" id="log-user" placeholder="Usuario (ej: admin)">
       <input type="password" id="log-pass" placeholder="Clave (ej: 1234)">
-      <button class="btn" onclick="iniciarSesion()">Ingresar</button>
-      <p id="log-msg" style="color:red; font-size:0.85rem;"></p>
+      <button class="btn" style="margin-top:8px;" onclick="iniciarSesion()">Ingresar al Sistema</button>
+      <p id="log-msg" style="color:var(--red); font-size:0.85rem; margin-bottom:0;"></p>
     </div>
   </div>
 
@@ -162,24 +224,28 @@
   <!-- APP -->
   <div id="app" style="display:none;">
     <header>
+      <div class="header-top">
+        <div class="brand-pill">🛒 POS <span id="lbl-cliente-pill" style="font-size:0.72rem; background:rgba(255,255,255,0.12); color:#fff; padding:2px 7px; border-radius:6px;"></span></div>
+        <div class="status-bar">
+          <div id="bcv-badge" class="bcv-box" onclick="aplicarTasaBCV()" title="Clic para aplicar o ingresar la tasa del lunes">
+            <span class="bcv-main" id="bcv-text">🏦 BCV: --</span>
+            <span class="bcv-note">Clic para fijar tasa del lunes</span>
+          </div>
+          <span id="net-status" class="badge online">En línea</span>
+          <button id="btn-sync" class="btn" style="width:auto; padding:4px 9px; font-size:0.75rem; display:none;" onclick="sincronizarOffline()">🔄 Sync (<span id="off-count">0</span>)</button>
+          <span id="user-display" style="font-weight:600;"></span>
+          <button class="btn-red" style="border:none; padding:4px 9px; border-radius:999px; cursor:pointer; font-size:0.75rem; font-weight:700;" onclick="cerrarSesion()">Salir</button>
+        </div>
+      </div>
+
       <div class="nav-tabs">
         <button class="active" onclick="cambiarVista('pos', this)">🧾 Caja POS</button>
-        <button onclick="cambiarVista('tickets', this)">🔎 Tickets / Devoluciones</button>
-        <button onclick="cambiarVista('gastos', this)">💸 Gastos / Facturas</button>
+        <button onclick="cambiarVista('tickets', this)">🔎 Tickets / Dev.</button>
+        <button onclick="cambiarVista('gastos', this)">💸 Gastos</button>
         <button class="admin-only" onclick="cambiarVista('arqueo', this)">🧮 Arqueo / Cierre</button>
         <button class="admin-only" onclick="cambiarVista('inventario', this)">📦 Inventario</button>
         <button class="admin-only" onclick="cambiarVista('estadisticas', this)">📊 Estadísticas</button>
         <button class="admin-only" onclick="cambiarVista('config', this)">⚙️ Tasas y Usuarios</button>
-      </div>
-      <div class="status-bar">
-        <div id="bcv-badge" class="bcv-box" onclick="aplicarTasaBCV()" title="Clic para aplicar o ingresar la tasa del lunes">
-          <span class="bcv-main" id="bcv-text">🏦 BCV: Cargando...</span>
-          <span class="bcv-note">Tasa último corte (clic para fijar tasa del lunes)</span>
-        </div>
-        <span id="net-status" class="badge online">En línea</span>
-        <button id="btn-sync" class="btn" style="width:auto; padding:4px 10px; display:none;" onclick="sincronizarOffline()">🔄 Sincronizar (<span id="off-count">0</span>)</button>
-        <span id="user-display"></span>
-        <button class="btn-red" style="border:none; padding:5px 10px; border-radius:4px; cursor:pointer;" onclick="cerrarSesion()">Salir</button>
       </div>
     </header>
 
@@ -187,14 +253,14 @@
     <div id="view-pos" class="view active">
       <div class="pos-grid">
         <div>
-          <input type="text" id="pos-search" class="search-bar" placeholder="🔍 Escanea código de barras o escribe nombre..." onkeyup="buscarProductoPOS(event)">
+          <input type="text" id="pos-search" class="search-bar" placeholder="🔍 Código de barras o nombre..." onkeyup="buscarProductoPOS(event)">
           <div class="products-grid" id="pos-products"></div>
         </div>
 
-        <div class="cart-box">
+        <div class="cart-box" id="cart-section">
           <div class="cart-header">
-            <h3 style="margin:0;">Ticket de Venta</h3>
-            <button type="button" class="btn-sm" style="background:#fde68a; color:#78350f;" onclick="guardarTicketEspera()">⏸️ Guardar Ticket</button>
+            <h3 style="margin:0;">🧾 Ticket de Venta</h3>
+            <button type="button" class="btn-sm" style="background:#fef08a; color:#713f12;" onclick="guardarTicketEspera()">⏸️ En Espera</button>
           </div>
           <div id="hold-strip" class="hold-strip"></div>
           <div class="cart-items" id="cart-items"></div>
@@ -205,7 +271,7 @@
               <strong id="lbl-subtotal">$0</strong>
             </div>
             <div class="row-flex">
-              <span>Descuento (-) o Recargo (+):</span>
+              <span>Descuento (-) / Recargo (+):</span>
               <input type="number" id="inp-ajuste" value="0" onchange="recalcularTotal()">
             </div>
             <div class="row-flex">
@@ -237,15 +303,15 @@
                 </select>
                 <input type="number" step="any" id="inp-pago-2" placeholder="Monto 2" oninput="recalcularTotal()" style="width:130px;">
               </div>
-              <div style="font-size:0.78rem; color:#1e40af; text-align:right;" id="lbl-split-estado">Falta: $0 COP</div>
+              <div style="font-size:0.78rem; color:#1e40af; text-align:right; font-weight:700;" id="lbl-split-estado">Falta: $0 COP</div>
             </div>
-            <div class="row-flex" style="margin-top:10px; border-top:2px solid #111827; padding-top:8px;">
+            <div class="row-flex" style="margin-top:10px; border-top:2px solid var(--primary); padding-top:8px;">
               <span class="total-big">TOTAL:</span>
               <span class="total-big" id="lbl-total">$0 COP</span>
             </div>
             <div class="vuelto-box">
               <div class="row-flex" style="margin:0 0 6px;">
-                <span>💵 Billete / Monto recibido:</span>
+                <span>💵 Billete / Recibido:</span>
                 <input type="number" step="any" id="inp-recibido" placeholder="0" oninput="recalcularTotal()">
               </div>
               <div class="row-flex" style="margin:0;">
@@ -253,9 +319,15 @@
                 <span class="vuelto-valor" id="lbl-vuelto">$0</span>
               </div>
             </div>
-            <button class="btn btn-green" style="margin-top:10px; font-size:1.1rem; padding:12px;" onclick="procesarVenta()">✅ Cobrar e Imprimir</button>
+            <button class="btn btn-green" style="margin-top:10px; font-size:1.05rem; padding:13px;" onclick="procesarVenta()">✅ Cobrar e Imprimir</button>
           </div>
         </div>
+      </div>
+
+      <!-- FLOATING MOBILE CART SUMMARY -->
+      <div class="mobile-cart-bar" id="mobile-cart-bar" onclick="document.getElementById('cart-section').scrollIntoView({behavior:'smooth'})">
+        <span>🛒 Ver Ticket (<strong id="mc-count">0</strong> prod.)</span>
+        <span class="mc-total" id="mc-total">$0 COP ↓</span>
       </div>
     </div>
 
@@ -264,7 +336,7 @@
       <div class="panel" style="max-width:850px;">
         <h3>🔎 Validar Ticket Anterior y Devoluciones</h3>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <input type="text" id="buscar-ticket-id" placeholder="Escribe ID de ticket (ej: V-123456)..." style="flex:1; min-width:220px; padding:10px; border:1px solid #d1d5db; border-radius:6px;">
+          <input type="text" id="buscar-ticket-id" placeholder="Escribe ID de ticket (ej: V-123456)..." style="flex:1; min-width:200px; padding:10px; border:1.5px solid var(--border); border-radius:10px;">
           <button type="button" class="btn btn-dark" style="width:auto;" onclick="buscarTicketAnterior()">Buscar Ticket</button>
         </div>
         <div id="ticket-resultado"></div>
@@ -293,7 +365,7 @@
           </select>
           <input type="number" step="any" id="gasto-monto" placeholder="Monto pagado">
           <div>
-            <small style="color:#6b7280; display:block; margin-bottom:2px;">Foto de factura (Opcional):</small>
+            <small style="color:var(--muted); display:block; margin-bottom:2px;">Foto de factura (Opcional):</small>
             <input type="file" id="gasto-foto" accept="image/*">
           </div>
         </div>
@@ -314,9 +386,9 @@
       <div class="panel">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <h3 style="margin:0;">🧮 Arqueo y Cierre de Caja</h3>
-          <input type="date" id="arqueo-fecha" onchange="renderArqueo()" style="padding:6px; border-radius:6px; border:1px solid #d1d5db;">
+          <input type="date" id="arqueo-fecha" onchange="renderArqueo()" style="padding:7px 10px; border-radius:8px; border:1.5px solid var(--border);">
         </div>
-        <p style="color:#6b7280; font-size:0.85rem;">Desglose de ventas recibidas por método de pago, descuento de gastos y devoluciones.</p>
+        <p style="color:var(--muted); font-size:0.85rem;">Desglose de ventas recibidas por método de pago, descuento de gastos y devoluciones.</p>
 
         <div class="arqueo-box">
           <h4 style="margin-top:0; color:var(--primary);">1. Ingresos Recibidos por Método de Pago</h4>
@@ -324,7 +396,7 @@
           <div class="arqueo-line"><span>📱 Transferencia Nequi (COP):</span><strong id="arq-nequi">$0 COP</strong></div>
           <div class="arqueo-line"><span>💲 Dólares (USD):</span><strong id="arq-usd">0 USD ($0 COP)</strong></div>
           <div class="arqueo-line"><span>🇻🇪 Bolívares (VES):</span><strong id="arq-ves">0 VES ($0 COP)</strong></div>
-          <div class="arqueo-line" style="background:#eef2ff; padding:8px; font-weight:bold;">
+          <div class="arqueo-line" style="background:#eef2ff; padding:8px; border-radius:6px; font-weight:bold;">
             <span>TOTAL VENDIDO (Equiv. COP):</span><span id="arq-total-ventas">$0 COP</span>
           </div>
 
@@ -333,13 +405,13 @@
           <div class="arqueo-line"><span>↩️ Total Devoluciones del Turno (Equiv. COP):</span><strong style="color:var(--red);" id="arq-total-dev">-$0 COP</strong></div>
 
           <h4 style="margin-top:15px; color:var(--green);">3. Resultado Real a Entregar</h4>
-          <div class="arqueo-line" style="background:#ecfdf5; padding:10px; font-size:1.1rem; font-weight:bold; color:#065f46;">
+          <div class="arqueo-line" style="background:#ecfdf5; padding:10px; border-radius:8px; font-size:1.05rem; font-weight:bold; color:#065f46;">
             <span>SALDO NETO ESPERADO:</span><span id="arq-esperado">$0 COP</span>
           </div>
 
           <div style="margin-top:15px;">
             <label style="font-weight:bold; display:block; margin-bottom:5px;">Ingresa el Total Real Contado / Entregado (Equiv. COP):</label>
-            <input type="number" id="arq-contado" placeholder="Ej: 450000" oninput="calcularDescuadre()" style="width:100%; padding:10px; font-size:1.1rem; border:2px solid var(--primary); border-radius:6px;">
+            <input type="number" id="arq-contado" placeholder="Ej: 450000" oninput="calcularDescuadre()" style="width:100%; padding:10px; font-size:1.1rem; border:2px solid var(--primary); border-radius:8px;">
           </div>
 
           <div id="arq-resultado-box" class="alerta-cuadre cuadre-ok" style="display:none;"></div>
@@ -360,8 +432,8 @@
     <!-- VISTA INVENTARIO -->
     <div id="view-inventario" class="view">
       <div class="panel">
-        <h3 style="margin-top:0;">📥 Carga por Lotes (Excel / CSV)</h3>
-        <p style="font-size:0.85rem; color:#4b5563; margin-top:0;">Columnas: <strong>codigo, nombre, tipo, costo, precioUnidad, precioMayor, minMayor, stock</strong>.</p>
+        <h3>📥 Carga por Lotes (Excel / CSV)</h3>
+        <p style="font-size:0.85rem; color:var(--muted); margin-top:0;">Columnas: <strong>codigo, nombre, tipo, costo, precioUnidad, precioMayor, minMayor, stock</strong>.</p>
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
           <input type="file" id="excel-lote-file" accept=".xlsx,.xls,.csv" onchange="importarExcelLote(event)">
           <button type="button" class="btn-sm btn-blue" onclick="descargarPlantillaExcel()">📄 Descargar Plantilla Excel</button>
@@ -425,7 +497,7 @@
       <div class="panel">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <h3 style="margin:0;">Inventario Actual</h3>
-          <input type="text" id="inv-search" placeholder="🔍 Filtrar inventario por nombre o código..." onkeyup="renderInventario()" style="padding:8px 12px; border:1px solid #d1d5db; border-radius:6px; width:280px;">
+          <input type="text" id="inv-search" placeholder="🔍 Filtrar por nombre o código..." onkeyup="renderInventario()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:8px; width:260px;">
         </div>
         <table>
           <thead><tr><th>Foto</th><th>Código</th><th>Nombre</th><th>Tipo</th><th>Costo</th><th>P. Venta</th><th>P. Mayor</th><th>Stock</th><th>Acciones</th></tr></thead>
@@ -454,21 +526,32 @@
 
     <!-- VISTA CONFIG -->
     <div id="view-config" class="view">
-      <div class="panel" style="max-width:500px;">
-        <h3>Tasas de Cambio</h3>
-        <div class="row-flex"><span>1 Dólar (USD) en Pesos (Divide):</span><input type="number" step="any" id="cfg-usd"></div>
-        <div class="row-flex"><span>Factor Bolívares (Multiplica):</span><input type="number" step="any" id="cfg-ves"></div>
-        <button class="btn" style="margin-top:10px;" onclick="guardarTasas()">Actualizar Tasas</button>
-      </div>
-
-      <div class="panel" style="max-width:500px;">
-        <h3>Crear Nuevo Usuario</h3>
-        <div class="form-grid">
-          <input type="text" id="new-u" placeholder="Usuario">
-          <input type="text" id="new-p" placeholder="Clave">
-          <select id="new-r"><option value="CAJERO">CAJERO</option><option value="ADMIN">ADMIN</option></select>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">
+        <div class="panel">
+          <h3>💱 Tasas de Cambio</h3>
+          <div class="row-flex"><span>1 Dólar (USD) en Pesos (Divide):</span><input type="number" step="any" id="cfg-usd"></div>
+          <div class="row-flex"><span>Factor Bolívares (Multiplica):</span><input type="number" step="any" id="cfg-ves"></div>
+          <button class="btn" style="margin-top:12px;" onclick="guardarTasas()">Actualizar Tasas</button>
         </div>
-        <button class="btn btn-dark" style="margin-top:10px;" onclick="crearUsuario()">Crear Usuario</button>
+
+        <div class="panel">
+          <h3>👤 Crear Nuevo Usuario</h3>
+          <div class="form-grid">
+            <input type="text" id="new-u" placeholder="Usuario">
+            <input type="text" id="new-p" placeholder="Clave">
+            <select id="new-r"><option value="CAJERO">CAJERO</option><option value="ADMIN">ADMIN</option></select>
+          </div>
+          <button class="btn btn-dark" style="margin-top:12px;" onclick="crearUsuario()">Crear Usuario</button>
+        </div>
+
+        <div class="panel">
+          <h3>🔑 Cambiar Clave de Usuario</h3>
+          <div class="form-grid">
+            <select id="chg-u"></select>
+            <input type="text" id="chg-p" placeholder="Nueva clave">
+          </div>
+          <button class="btn btn-blue" style="margin-top:12px;" onclick="cambiarClaveUsuario()">Guardar Nueva Clave</button>
+        </div>
       </div>
     </div>
   </div>
@@ -482,6 +565,7 @@
     const urlParams = new URLSearchParams(window.location.search);
     const CLIENTE_ID = (urlParams.get("id") || localStorage.getItem("crm_cliente_id") || "CLI-001").trim().toUpperCase();
     if (urlParams.get("id")) localStorage.setItem("crm_cliente_id", CLIENTE_ID);
+    document.getElementById("lbl-cliente-pill").innerText = CLIENTE_ID;
     let API_URL = localStorage.getItem("crm_api_url_" + CLIENTE_ID) || API_URL_DEFAULT;
     let DB = { productos: [], ventas: [], usuarios: [], tasas: [], gastos: [], cierres: [], devoluciones: [], bcv: 0 };
     let usuarioActual = null;
@@ -570,7 +654,15 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
       DB.tasas.forEach(t => tasasObj[t.Moneda] = Number(t.Tasa_Respecto_COP));
       document.getElementById("cfg-usd").value = tasasObj.USD || 4200;
       document.getElementById("cfg-ves").value = tasasObj.VES || 3;
+
+      const selChg = document.getElementById("chg-u");
+      if (selChg) {
+        const listaU = (DB.usuarios && DB.usuarios.length) ? DB.usuarios : [{ Usuario: "admin", Rol: "ADMIN" }];
+        selChg.innerHTML = listaU.map(u => `<option value="${u.Usuario}">${u.Usuario} (${u.Rol})</option>`).join("");
+      }
+
       renderPOS(DB.productos);
+      renderCarrito();
       renderTicketsEspera();
       renderInventario();
       renderGastos();
@@ -596,7 +688,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
         usuarioActual = found || { Usuario: "admin", Rol: "ADMIN" };
         document.getElementById("login-screen").style.display = "none";
         document.getElementById("app").style.display = "block";
-        document.getElementById("user-display").innerText = `👤 ${usuarioActual.Usuario} (${usuarioActual.Rol})`;
+        document.getElementById("user-display").innerText = `👤 ${usuarioActual.Usuario}`;
 
         document.querySelectorAll(".admin-only").forEach(el => {
           el.style.display = usuarioActual.Rol === "ADMIN" ? "inline-block" : "none";
@@ -663,6 +755,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
       carrito = t.items || [];
       document.getElementById("inp-ajuste").value = t.ajuste || 0;
       document.getElementById("sel-metodo").value = t.metodo || "EFECTIVO_COP";
+      toggleSplitPago();
       ticketsEspera.splice(idx, 1);
       localStorage.setItem("crm_tickets_espera_" + CLIENTE_ID, JSON.stringify(ticketsEspera));
       renderCarrito();
@@ -676,7 +769,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
           <img src="${p.Foto_URL || 'https://via.placeholder.com/150?text=Sin+Foto'}" alt="">
           <div class="title">${p.Nombre}</div>
           <div class="price">$${Number(p.Precio_Unidad_COP).toLocaleString()}</div>
-          <span class="tag">${p.Tipo} | Stock: ${p.Stock}</span>
+          <span class="tag">${p.Tipo} • Stock: ${p.Stock}</span>
         </div>
       `).join("");
     }
@@ -794,23 +887,27 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
 
     function renderCarrito() {
       const cont = document.getElementById("cart-items");
-      cont.innerHTML = carrito.map((item, idx) => {
-        const aplicaMayor = item.tipo === "MAYORISTA" && item.cantidad >= item.minMay;
-        const precioAplicado = aplicaMayor ? item.pMay : item.pUni;
-        const sub = precioAplicado * item.cantidad;
-        return `
-          <div class="cart-item">
-            <div style="flex:1;">
-              <strong>${item.nombre}</strong> ${aplicaMayor ? '<span style="color:green;font-size:0.75rem;">(Mayorista)</span>' : ''}<br>
-              <small>$${precioAplicado.toLocaleString()} x ${item.cantidad}${item.tipo === 'PESO' ? ' Kg' : ''}</small>
+      if (!carrito.length) {
+        cont.innerHTML = `<div class="cart-empty-msg">Toca un producto arriba o escanea un código para iniciar la venta</div>`;
+      } else {
+        cont.innerHTML = carrito.map((item, idx) => {
+          const aplicaMayor = item.tipo === "MAYORISTA" && item.cantidad >= item.minMay;
+          const precioAplicado = aplicaMayor ? item.pMay : item.pUni;
+          const sub = precioAplicado * item.cantidad;
+          return `
+            <div class="cart-item">
+              <div style="flex:1; padding-right:8px;">
+                <strong>${item.nombre}</strong> ${aplicaMayor ? '<span style="color:var(--green);font-size:0.75rem;font-weight:700;">(Mayorista)</span>' : ''}<br>
+                <small style="color:var(--muted);">$${precioAplicado.toLocaleString()} x ${item.cantidad}${item.tipo === 'PESO' ? ' Kg' : ''}</small>
+              </div>
+              <div class="cart-controls">
+                <input type="number" step="any" value="${item.cantidad}" onchange="cambiarCantidad(${idx}, this.value)">
+                <strong style="margin-left:8px; min-width:68px; text-align:right;">$${Math.round(sub).toLocaleString()}</strong>
+              </div>
             </div>
-            <div class="cart-controls">
-              <input type="number" step="any" value="${item.cantidad}" onchange="cambiarCantidad(${idx}, this.value)">
-              <strong style="margin-left:8px;">$${Math.round(sub).toLocaleString()}</strong>
-            </div>
-          </div>
-        `;
-      }).join("");
+          `;
+        }).join("");
+      }
       recalcularTotal();
     }
 
@@ -879,6 +976,11 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
       }
 
       document.getElementById("lbl-subtotal").innerText = "$" + Math.round(subtotal).toLocaleString();
+      const mcCount = document.getElementById("mc-count");
+      const mcTotal = document.getElementById("mc-total");
+      if (mcCount) mcCount.innerText = carrito.length;
+      if (mcTotal) mcTotal.innerText = `$${Math.round(totalCOP).toLocaleString()} COP ↓`;
+
       return { subtotal, ajuste, totalCOP, ganancia, moneda, metodoPago, totalFinal, recibido, vuelto, desglosePago };
     }
 
@@ -913,6 +1015,10 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
       carrito = [];
       document.getElementById("inp-ajuste").value = 0;
       document.getElementById("inp-recibido").value = "";
+      document.getElementById("inp-pago-1").value = "";
+      document.getElementById("inp-pago-2").value = "";
+      document.getElementById("sel-metodo").value = "EFECTIVO_COP";
+      toggleSplitPago();
       renderCarrito();
       await procesarDB();
 
@@ -982,7 +1088,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
             </tbody>
           </table>
           <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
-            <input type="text" id="dev-motivo" placeholder="Motivo de devolución (ej: producto dañado)..." style="flex:1; min-width:200px; padding:8px; border:1px solid #d1d5db; border-radius:6px;">
+            <input type="text" id="dev-motivo" placeholder="Motivo de devolución (ej: producto dañado)..." style="flex:1; min-width:200px; padding:8px; border:1px solid var(--border); border-radius:8px;">
             <button type="button" class="btn-sm btn-red" onclick="procesarDevolucionTicket()">↩️ Registrar Devolución</button>
           </div>
         </div>
@@ -1231,7 +1337,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
           <td>${new Date(c.Fecha || c.fecha).toLocaleDateString()}</td>
           <td>${c.Usuario || c.usuario}</td>
           <td>$${Math.round(c.Total_Vendido_COP || c.totalVendidoCOP).toLocaleString()}</td>
-          <td style="color:red;">-$${Math.round(c.Gastos_COP || c.gastosCOP).toLocaleString()}</td>
+          <td style="color:var(--red);">-$${Math.round(c.Gastos_COP || c.gastosCOP).toLocaleString()}</td>
           <td><strong>$${Math.round(c.Esperado_COP || c.esperadoCOP).toLocaleString()}</strong></td>
           <td>$${Math.round(c.Contado_COP || c.contadoCOP).toLocaleString()}</td>
           <td><strong>${c.Estado || c.estado}</strong></td>
@@ -1372,7 +1478,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
 
       document.getElementById("inv-table").innerHTML = lista.map(p => `
         <tr>
-          <td><img src="${p.Foto_URL || ''}" width="40" height="40" style="object-fit:cover;border-radius:4px;"></td>
+          <td><img src="${p.Foto_URL || ''}" width="40" height="40" style="object-fit:cover;border-radius:6px;"></td>
           <td>${p.Codigo}</td>
           <td><strong>${p.Nombre}</strong></td>
           <td>${p.Tipo}</td>
@@ -1545,7 +1651,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
           <td>${v.Metodo_Pago || v.metodoPago || v.Moneda_Pago || v.moneda}</td>
           <td>${v.Total_Moneda_Pago || v.totalMoneda}</td>
           <td>$${Math.round(v.Total_COP || v.totalCOP).toLocaleString()}</td>
-          <td style="color:green; font-weight:bold;">$${Math.round(v.Ganancia_COP || v.ganancia || 0).toLocaleString()}</td>
+          <td style="color:var(--green); font-weight:bold;">$${Math.round(v.Ganancia_COP || v.ganancia || 0).toLocaleString()}</td>
         </tr>
       `).join("");
     }
@@ -1559,11 +1665,33 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
     }
 
     async function crearUsuario() {
-      const usuario = document.getElementById("new-u").value;
-      const clave = document.getElementById("new-p").value;
+      const usuario = document.getElementById("new-u").value.trim();
+      const clave = document.getElementById("new-p").value.trim();
       const rol = document.getElementById("new-r").value;
+      if (!usuario || !clave) return alert("Escribe usuario y clave.");
       await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "guardar_usuario", usuario, clave, rol }) });
       alert("✅ Usuario creado");
+      document.getElementById("new-u").value = "";
+      document.getElementById("new-p").value = "";
+      cargarDatos();
+    }
+
+    async function cambiarClaveUsuario() {
+      const usuario = document.getElementById("chg-u").value;
+      const nuevaClave = document.getElementById("chg-p").value.trim();
+      if (!usuario || !nuevaClave) return alert("Selecciona un usuario y escribe la nueva clave.");
+      const uObj = (DB.usuarios || []).find(x => String(x.Usuario) === String(usuario));
+      const rol = uObj ? uObj.Rol : "ADMIN";
+      await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "cambiar_clave", usuario, clave: nuevaClave, rol })
+      });
+      if (uObj) uObj.Clave = nuevaClave;
+      else DB.usuarios.push({ Usuario: usuario, Clave: nuevaClave, Rol: rol });
+      localStorage.setItem("crm_db_" + CLIENTE_ID, JSON.stringify(DB));
+      alert(`✅ Clave de "${usuario}" actualizada`);
+      document.getElementById("chg-p").value = "";
       cargarDatos();
     }
 
@@ -1573,7 +1701,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
       if (navigator.onLine) {
         badge.className = "badge online"; badge.innerText = "En línea";
       } else {
-        badge.className = "badge offline"; badge.innerText = "Sin internet (Modo Local)";
+        badge.className = "badge offline"; badge.innerText = "Sin internet";
       }
       document.getElementById("off-count").innerText = cola.length;
       document.getElementById("btn-sync").style.display = (navigator.onLine && cola.length > 0) ? "inline-block" : "none";
