@@ -4,8 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CRM POS Supermercado</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
-    :root { --primary: #111827; --accent: #f59e0b; --bg: #f3f4f6; --card: #ffffff; --text: #1f2937; --green: #10b981; --red: #ef4444; }
+    :root { --primary: #111827; --accent: #f59e0b; --bg: #f3f4f6; --card: #ffffff; --text: #1f2937; --green: #10b981; --red: #ef4444; --blue: #2563eb; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
     #login-screen { display: flex; justify-content: center; align-items: center; height: 100vh; background: var(--primary); }
@@ -17,6 +18,7 @@
     .btn-dark { background: var(--primary); color: #fff; }
     .btn-green { background: var(--green); color: #fff; }
     .btn-red { background: var(--red); color: #fff; }
+    .btn-blue { background: var(--blue); color: #fff; }
     .btn-sm { padding: 5px 9px; font-size: 0.8rem; width: auto; border-radius: 4px; border: none; cursor: pointer; font-weight: bold; }
     header { background: var(--primary); color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     .nav-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -32,7 +34,7 @@
     .bcv-note { font-size: 0.68rem; color: #bfdbfe; }
     .view { display: none; padding: 20px; max-width: 1400px; margin: auto; }
     .view.active { display: block; }
-    .pos-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+    .pos-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; }
     @media(max-width: 900px) { .pos-grid { grid-template-columns: 1fr; } }
     .search-bar { width: 100%; padding: 12px; font-size: 1.1rem; border: 2px solid var(--primary); border-radius: 8px; margin-bottom: 15px; }
     .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 12px; max-height: 70vh; overflow-y: auto; }
@@ -42,13 +44,18 @@
     .prod-card .title { font-weight: bold; font-size: 0.9rem; margin: 6px 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .prod-card .price { color: var(--green); font-weight: bold; font-size: 0.95rem; }
     .prod-card .tag { font-size: 0.7rem; background: #e5e7eb; padding: 2px 6px; border-radius: 4px; }
-    .cart-box { background: var(--card); padding: 15px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); display: flex; flex-direction: column; height: 80vh; }
-    .cart-items { flex: 1; overflow-y: auto; border-bottom: 1px solid #e5e7eb; }
+    .cart-box { background: var(--card); padding: 15px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); display: flex; flex-direction: column; min-height: 78vh; }
+    .cart-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .hold-strip { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .hold-chip { background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; padding: 4px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer; }
+    .cart-items { flex: 1; max-height: 36vh; overflow-y: auto; border-bottom: 1px solid #e5e7eb; }
     .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed #e5e7eb; font-size: 0.9rem; }
     .cart-controls input { width: 65px; padding: 4px; text-align: center; }
     .checkout-panel { padding-top: 10px; }
-    .row-flex { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; }
+    .row-flex { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; gap: 8px; }
     .row-flex input, .row-flex select { padding: 6px; border: 1px solid #d1d5db; border-radius: 6px; width: 175px; text-align: right; }
+    .vuelto-box { background: #ecfdf5; border: 1px solid #10b981; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+    .vuelto-valor { font-size: 1.2rem; font-weight: bold; color: #065f46; }
     .total-big { font-size: 1.5rem; font-weight: bold; color: var(--primary); }
     .panel { background: var(--card); padding: 20px; border-radius: 10px; margin-bottom: 20px; }
     .panel-edit-active { border: 2px solid var(--accent); background: #fffbeb; }
@@ -69,6 +76,7 @@
     .cuadre-ok { background: #d1fae5; color: #065f46; border: 1px solid #10b981; }
     .cuadre-sobra { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
     .cuadre-falta { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
+    .ticket-detalle-card { background: #f9fafb; border: 1px solid #d1d5db; border-radius: 8px; padding: 14px; margin-top: 12px; }
 
     /* MODAL GRANDE DE PESAJE / TECLADO TÁCTIL */
     .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17, 24, 39, 0.78); z-index: 9999; justify-content: center; align-items: center; padding: 15px; }
@@ -155,8 +163,9 @@
     <header>
       <div class="nav-tabs">
         <button class="active" onclick="cambiarVista('pos', this)">🧾 Caja POS</button>
+        <button onclick="cambiarVista('tickets', this)">🔎 Tickets / Devoluciones</button>
         <button onclick="cambiarVista('gastos', this)">💸 Gastos / Facturas</button>
-        <button onclick="cambiarVista('arqueo', this)">🧮 Arqueo / Cierre</button>
+        <button class="admin-only" onclick="cambiarVista('arqueo', this)">🧮 Arqueo / Cierre</button>
         <button class="admin-only" onclick="cambiarVista('inventario', this)">📦 Inventario</button>
         <button class="admin-only" onclick="cambiarVista('estadisticas', this)">📊 Estadísticas</button>
         <button class="admin-only" onclick="cambiarVista('config', this)">⚙️ Tasas y Usuarios</button>
@@ -182,7 +191,11 @@
         </div>
 
         <div class="cart-box">
-          <h3 style="margin-top:0;">Ticket de Venta</h3>
+          <div class="cart-header">
+            <h3 style="margin:0;">Ticket de Venta</h3>
+            <button type="button" class="btn-sm" style="background:#fde68a; color:#78350f;" onclick="guardarTicketEspera()">⏸️ Guardar Ticket</button>
+          </div>
+          <div id="hold-strip" class="hold-strip"></div>
           <div class="cart-items" id="cart-items"></div>
           
           <div class="checkout-panel">
@@ -207,9 +220,39 @@
               <span class="total-big">TOTAL:</span>
               <span class="total-big" id="lbl-total">$0 COP</span>
             </div>
+            <div class="vuelto-box">
+              <div class="row-flex" style="margin:0 0 6px;">
+                <span>💵 Billete / Monto recibido:</span>
+                <input type="number" step="any" id="inp-recibido" placeholder="0" oninput="recalcularTotal()">
+              </div>
+              <div class="row-flex" style="margin:0;">
+                <span>Vuelto a entregar:</span>
+                <span class="vuelto-valor" id="lbl-vuelto">$0</span>
+              </div>
+            </div>
             <button class="btn btn-green" style="margin-top:10px; font-size:1.1rem; padding:12px;" onclick="procesarVenta()">✅ Cobrar e Imprimir</button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- VISTA TICKETS ANTERIORES Y DEVOLUCIONES -->
+    <div id="view-tickets" class="view">
+      <div class="panel" style="max-width:850px;">
+        <h3>🔎 Validar Ticket Anterior y Devoluciones</h3>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input type="text" id="buscar-ticket-id" placeholder="Escribe ID de ticket (ej: V-123456)..." style="flex:1; min-width:220px; padding:10px; border:1px solid #d1d5db; border-radius:6px;">
+          <button type="button" class="btn btn-dark" style="width:auto;" onclick="buscarTicketAnterior()">Buscar Ticket</button>
+        </div>
+        <div id="ticket-resultado"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Historial de Devoluciones</h3>
+        <table>
+          <thead><tr><th>ID Dev.</th><th>Fecha</th><th>Ticket</th><th>Usuario</th><th>Monto Devuelto</th><th>Motivo</th></tr></thead>
+          <tbody id="devoluciones-table"></tbody>
+        </table>
       </div>
     </div>
 
@@ -243,14 +286,14 @@
       </div>
     </div>
 
-    <!-- VISTA ARQUEO Y CIERRE DE CAJA -->
+    <!-- VISTA ARQUEO Y CIERRE DE CAJA (SOLO ADMIN) -->
     <div id="view-arqueo" class="view">
       <div class="panel">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <h3 style="margin:0;">🧮 Arqueo y Cierre de Caja</h3>
           <input type="date" id="arqueo-fecha" onchange="renderArqueo()" style="padding:6px; border-radius:6px; border:1px solid #d1d5db;">
         </div>
-        <p style="color:#6b7280; font-size:0.85rem;">Desglose de ventas recibidas por método de pago, descuento de gastos y verificación de entrega.</p>
+        <p style="color:#6b7280; font-size:0.85rem;">Desglose de ventas recibidas por método de pago, descuento de gastos y devoluciones.</p>
 
         <div class="arqueo-box">
           <h4 style="margin-top:0; color:var(--primary);">1. Ingresos Recibidos por Método de Pago</h4>
@@ -262,12 +305,13 @@
             <span>TOTAL VENDIDO (Equiv. COP):</span><span id="arq-total-ventas">$0 COP</span>
           </div>
 
-          <h4 style="margin-top:15px; color:var(--red);">2. Egresos / Pagos de Facturas</h4>
+          <h4 style="margin-top:15px; color:var(--red);">2. Egresos / Gastos y Devoluciones</h4>
           <div class="arqueo-line"><span>💸 Total Gastos del Turno (Equiv. COP):</span><strong style="color:var(--red);" id="arq-total-gastos">-$0 COP</strong></div>
+          <div class="arqueo-line"><span>↩️ Total Devoluciones del Turno (Equiv. COP):</span><strong style="color:var(--red);" id="arq-total-dev">-$0 COP</strong></div>
 
           <h4 style="margin-top:15px; color:var(--green);">3. Resultado Real a Entregar</h4>
           <div class="arqueo-line" style="background:#ecfdf5; padding:10px; font-size:1.1rem; font-weight:bold; color:#065f46;">
-            <span>SALDO NETO ESPERADO (Ventas - Gastos):</span><span id="arq-esperado">$0 COP</span>
+            <span>SALDO NETO ESPERADO:</span><span id="arq-esperado">$0 COP</span>
           </div>
 
           <div style="margin-top:15px;">
@@ -292,6 +336,16 @@
 
     <!-- VISTA INVENTARIO -->
     <div id="view-inventario" class="view">
+      <div class="panel">
+        <h3 style="margin-top:0;">📥 Carga por Lotes (Excel / CSV)</h3>
+        <p style="font-size:0.85rem; color:#4b5563; margin-top:0;">Columnas: <strong>codigo, nombre, tipo, costo, precioUnidad, precioMayor, minMayor, stock</strong>.</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <input type="file" id="excel-lote-file" accept=".xlsx,.xls,.csv" onchange="importarExcelLote(event)">
+          <button type="button" class="btn-sm btn-blue" onclick="descargarPlantillaExcel()">📄 Descargar Plantilla Excel</button>
+          <span id="lote-status" style="font-weight:bold; font-size:0.85rem;"></span>
+        </div>
+      </div>
+
       <div class="panel" id="panel-form-prod">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <h3 id="titulo-form-prod" style="margin-top:0;">➕ Agregar Nuevo Producto</h3>
@@ -401,20 +455,22 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwvQpbQH1N_hNkCa4wUQE8TGvcsp5YZfskJrTvrYHSv-EEBM7NmeNuBzckPc1B60rO-/exec";
-    let DB = { productos: [], ventas: [], usuarios: [], tasas: [], gastos: [], cierres: [], bcv: 0 };
+    let DB = { productos: [], ventas: [], usuarios: [], tasas: [], gastos: [], cierres: [], devoluciones: [], bcv: 0 };
     let usuarioActual = null;
     let carrito = [];
+    let ticketsEspera = JSON.parse(localStorage.getItem("crm_tickets_espera") || "[]");
     let tasasObj = { COP: 1, USD: 4200, VES: 3 };
     let tasaBCVActual = 0;
     let datosArqueoActual = {};
     let prodPesoPendiente = null;
+    let ticketConsultado = null;
 
     document.getElementById("arqueo-fecha").value = new Date().toISOString().slice(0, 10);
 
     async function cargarDatos() {
       const cache = localStorage.getItem("crm_db");
       if (cache) { DB = JSON.parse(cache); await procesarDB(); }
-      
+
       if (navigator.onLine) {
         try {
           const res = await fetch(API_URL);
@@ -432,11 +488,15 @@
     function aplicarTasaBCV() {
       if (usuarioActual.Rol !== "ADMIN") return alert("Solo el administrador puede actualizar tasas.");
       const sugerida = tasaBCVActual || "";
-      const nuevaTasa = prompt(`La tasa mostrada (${sugerida} Bs/$) corresponde al último corte.\n\nSi deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela aquí (ej: 928.55):`, sugerida);
+      const nuevaTasa = prompt(`La tasa mostrada (${sugerida} Bs/$) corresponde al último corte.
+
+Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela aquí (ej: 928.55):`, sugerida);
       if (!nuevaTasa || isNaN(nuevaTasa) || Number(nuevaTasa) <= 0) return;
 
       const factorBsPorPeso = (Number(nuevaTasa) / tasasObj.USD).toFixed(4);
-      if (confirm(`Con tasa BCV a ${nuevaTasa} Bs/$ y dólar a $${tasasObj.USD} COP, el factor es ${factorBsPorPeso} Bs por Peso.\n\n¿Aplicar ahora?`)) {
+      if (confirm(`Con tasa BCV a ${nuevaTasa} Bs/$ y dólar a $${tasasObj.USD} COP, el factor es ${factorBsPorPeso} Bs por Peso.
+
+¿Aplicar ahora?`)) {
         document.getElementById("cfg-ves").value = factorBsPorPeso;
         guardarTasas();
       }
@@ -466,9 +526,11 @@
       document.getElementById("cfg-usd").value = tasasObj.USD || 4200;
       document.getElementById("cfg-ves").value = tasasObj.VES || 3;
       renderPOS(DB.productos);
+      renderTicketsEspera();
       renderInventario();
       renderGastos();
       renderArqueo();
+      renderDevoluciones();
       renderEstadisticas();
       recalcularTotal();
     }
@@ -477,13 +539,13 @@
       const u = document.getElementById("log-user").value.trim();
       const p = document.getElementById("log-pass").value.trim();
       const found = DB.usuarios.find(x => String(x.Usuario) === u && String(x.Clave) === p);
-      
+
       if (found || (u === "admin" && p === "1234" && DB.usuarios.length === 0)) {
         usuarioActual = found || { Usuario: "admin", Rol: "ADMIN" };
         document.getElementById("login-screen").style.display = "none";
         document.getElementById("app").style.display = "block";
         document.getElementById("user-display").innerText = `👤 ${usuarioActual.Usuario} (${usuarioActual.Rol})`;
-        
+
         document.querySelectorAll(".admin-only").forEach(el => {
           el.style.display = usuarioActual.Rol === "ADMIN" ? "inline-block" : "none";
         });
@@ -496,11 +558,59 @@
     function cerrarSesion() { location.reload(); }
 
     function cambiarVista(vista, btn) {
+      if ((vista === "arqueo" || vista === "inventario" || vista === "estadisticas" || vista === "config") && usuarioActual.Rol !== "ADMIN") {
+        return alert("Acceso restringido al administrador.");
+      }
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
       document.querySelectorAll(".nav-tabs button").forEach(b => b.classList.remove("active"));
       document.getElementById("view-" + vista).classList.add("active");
       btn.classList.add("active");
       if (vista === "arqueo") renderArqueo();
+      if (vista === "tickets") renderDevoluciones();
+    }
+
+    // TICKETS EN ESPERA
+    function guardarTicketEspera() {
+      if (carrito.length === 0) return alert("No hay productos en el ticket actual.");
+      const nota = prompt("Nombre o referencia del cliente (opcional):", `Cliente #${ticketsEspera.length + 1}`) || `Ticket ${ticketsEspera.length + 1}`;
+      ticketsEspera.push({
+        id: "ESP-" + Date.now().toString().slice(-4),
+        nota: nota,
+        hora: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        items: JSON.parse(JSON.stringify(carrito)),
+        ajuste: document.getElementById("inp-ajuste").value,
+        metodo: document.getElementById("sel-metodo").value
+      });
+      localStorage.setItem("crm_tickets_espera", JSON.stringify(ticketsEspera));
+      carrito = [];
+      document.getElementById("inp-ajuste").value = 0;
+      document.getElementById("inp-recibido").value = "";
+      renderCarrito();
+      renderTicketsEspera();
+      document.getElementById("pos-search").focus();
+    }
+
+    function renderTicketsEspera() {
+      const strip = document.getElementById("hold-strip");
+      if (!ticketsEspera.length) { strip.innerHTML = ""; return; }
+      strip.innerHTML = ticketsEspera.map((t, idx) => `
+        <button type="button" class="hold-chip" onclick="retomarTicketEspera(${idx})" title="Clic para abrir ticket en espera">
+          ▶ ${t.nota} (${t.hora})
+        </button>
+      `).join("");
+    }
+
+    function retomarTicketEspera(idx) {
+      const t = ticketsEspera[idx];
+      if (!t) return;
+      if (carrito.length > 0 && !confirm("Tienes productos en el ticket actual. ¿Reemplazarlos con este ticket en espera?")) return;
+      carrito = t.items || [];
+      document.getElementById("inp-ajuste").value = t.ajuste || 0;
+      document.getElementById("sel-metodo").value = t.metodo || "EFECTIVO_COP";
+      ticketsEspera.splice(idx, 1);
+      localStorage.setItem("crm_tickets_espera", JSON.stringify(ticketsEspera));
+      renderCarrito();
+      renderTicketsEspera();
     }
 
     function renderPOS(lista) {
@@ -526,13 +636,13 @@
           return;
         }
       }
-      const filtrados = DB.productos.filter(p => 
+      const filtrados = DB.productos.filter(p =>
         String(p.Nombre).toLowerCase().includes(txt) || String(p.Codigo).toLowerCase().includes(txt)
       );
       renderPOS(filtrados);
     }
 
-    // LÓGICA DEL MODAL GRANDE DE PESO
+    // MODAL GRANDE DE PESO
     function abrirModalPeso(prod) {
       prodPesoPendiente = prod;
       document.getElementById("mp-nombre").innerText = prod.Nombre;
@@ -660,16 +770,24 @@
       const totalCOP = Math.max(0, subtotal + ajuste);
       const ganancia = totalCOP - costoTotal;
       const metodoPago = document.getElementById("sel-metodo").value;
-      
+
       let moneda = "COP";
       let totalFinal = totalCOP;
-      if (metodoPago === "EFECTIVO_USD") { moneda = "USD"; totalFinal = (totalCOP / tasasObj.USD).toFixed(2); }
-      if (metodoPago === "BOLIVARES_VES") { moneda = "VES"; totalFinal = (totalCOP * tasasObj.VES).toFixed(2); }
+      if (metodoPago === "EFECTIVO_USD") { moneda = "USD"; totalFinal = Number((totalCOP / tasasObj.USD).toFixed(2)); }
+      if (metodoPago === "BOLIVARES_VES") { moneda = "VES"; totalFinal = Number((totalCOP * tasasObj.VES).toFixed(2)); }
       if (metodoPago === "NEQUI") { moneda = "NEQUI"; totalFinal = Math.round(totalCOP); }
+
+      const recibidoRaw = document.getElementById("inp-recibido").value;
+      const recibido = recibidoRaw === "" ? 0 : Number(recibidoRaw);
+      const vuelto = recibidoRaw === "" ? 0 : Math.max(0, Number((recibido - Number(totalFinal)).toFixed(2)));
 
       document.getElementById("lbl-subtotal").innerText = "$" + Math.round(subtotal).toLocaleString();
       document.getElementById("lbl-total").innerText = `${(moneda === 'COP' || moneda === 'NEQUI') ? '$' + Math.round(totalFinal).toLocaleString() : Number(totalFinal).toLocaleString()} ${moneda}`;
-      return { subtotal, ajuste, totalCOP, ganancia, moneda, metodoPago, totalFinal };
+      document.getElementById("lbl-vuelto").innerText = (moneda === 'COP' || moneda === 'NEQUI')
+        ? `$${Math.round(vuelto).toLocaleString()} COP`
+        : `${vuelto.toFixed(2)} ${moneda}`;
+
+      return { subtotal, ajuste, totalCOP, ganancia, moneda, metodoPago, totalFinal, recibido, vuelto };
     }
 
     async function procesarVenta() {
@@ -686,7 +804,9 @@
         ganancia: calc.ganancia,
         moneda: calc.moneda,
         metodoPago: calc.metodoPago,
-        totalMoneda: calc.totalFinal
+        totalMoneda: calc.totalFinal,
+        recibido: calc.recibido,
+        vuelto: calc.vuelto
       };
 
       venta.items.forEach(it => {
@@ -699,6 +819,7 @@
       imprimirTicket(venta);
       carrito = [];
       document.getElementById("inp-ajuste").value = 0;
+      document.getElementById("inp-recibido").value = "";
       renderCarrito();
       await procesarDB();
 
@@ -721,9 +842,148 @@
         Ajuste: $${v.ajuste} COP<br>
         Pago: ${v.metodoPago}<br>
         <strong>TOTAL: ${v.totalMoneda} ${v.moneda}</strong><br>
+        Recibido: ${v.recibido || 0} | Vuelto: ${v.vuelto || 0}<br>
         <center><br>¡Gracias por su compra!</center>
       `;
       window.print();
+    }
+
+    // VALIDAR TICKETS ANTERIORES Y DEVOLUCIONES
+    function buscarTicketAnterior() {
+      const idBuscado = document.getElementById("buscar-ticket-id").value.trim().toUpperCase();
+      const cont = document.getElementById("ticket-resultado");
+      if (!idBuscado) return alert("Ingresa el ID del ticket.");
+
+      const v = (DB.ventas || []).find(x => String(x.ID_Venta || x.id).toUpperCase() === idBuscado);
+      if (!v) {
+        cont.innerHTML = `<p style="color:var(--red); font-weight:bold; margin-top:10px;">Ticket no encontrado.</p>`;
+        return;
+      }
+
+      ticketConsultado = v;
+      let items = [];
+      try {
+        items = typeof v.Items_JSON === "string" ? JSON.parse(v.Items_JSON) : (v.items || []);
+      } catch (e) { items = []; }
+
+      cont.innerHTML = `
+        <div class="ticket-detalle-card">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong>Ticket: ${v.ID_Venta || v.id}</strong> | Fecha: ${new Date(v.Fecha || v.fecha).toLocaleString()}<br>
+              Cajero: ${v.Usuario || v.usuario} | Pago: ${v.Metodo_Pago || v.metodoPago || v.Moneda_Pago || v.moneda} | Total: <strong>$${Math.round(v.Total_COP || v.totalCOP).toLocaleString()} COP</strong>
+            </div>
+            <button type="button" class="btn-sm btn-dark" onclick="reimprimirTicketConsultado()">🖨️ Reimprimir</button>
+          </div>
+          <table style="margin-top:10px;">
+            <thead><tr><th>Producto</th><th>Cant. Vendida</th><th>Precio Unit.</th><th>Cant. a Devolver</th></tr></thead>
+            <tbody>
+              ${items.map((it, i) => `
+                <tr>
+                  <td>${it.nombre} (${it.codigo})</td>
+                  <td>${it.cantidad}</td>
+                  <td>$${Number(it.pUni || 0).toLocaleString()}</td>
+                  <td><input type="number" step="any" min="0" max="${it.cantidad}" value="0" id="dev-cant-${i}" style="width:80px; padding:4px;"></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+          <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+            <input type="text" id="dev-motivo" placeholder="Motivo de devolución (ej: producto dañado)..." style="flex:1; min-width:200px; padding:8px; border:1px solid #d1d5db; border-radius:6px;">
+            <button type="button" class="btn-sm btn-red" onclick="procesarDevolucionTicket()">↩️ Registrar Devolución</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function reimprimirTicketConsultado() {
+      if (!ticketConsultado) return;
+      let items = [];
+      try {
+        items = typeof ticketConsultado.Items_JSON === "string"
+          ? JSON.parse(ticketConsultado.Items_JSON)
+          : (ticketConsultado.items || []);
+      } catch (e) { items = []; }
+
+      imprimirTicket({
+        id: ticketConsultado.ID_Venta || ticketConsultado.id,
+        fecha: ticketConsultado.Fecha || ticketConsultado.fecha,
+        usuario: ticketConsultado.Usuario || ticketConsultado.usuario,
+        items: items,
+        subtotal: ticketConsultado.Subtotal_COP || ticketConsultado.subtotal || 0,
+        ajuste: ticketConsultado.Ajuste_COP || ticketConsultado.ajuste || 0,
+        metodoPago: ticketConsultado.Metodo_Pago || ticketConsultado.metodoPago || "",
+        totalMoneda: ticketConsultado.Total_Moneda_Pago || ticketConsultado.totalMoneda || 0,
+        moneda: ticketConsultado.Moneda_Pago || ticketConsultado.moneda || "COP",
+        recibido: 0,
+        vuelto: 0
+      });
+    }
+
+    async function procesarDevolucionTicket() {
+      if (!ticketConsultado) return;
+      let items = [];
+      try {
+        items = typeof ticketConsultado.Items_JSON === "string"
+          ? JSON.parse(ticketConsultado.Items_JSON)
+          : (ticketConsultado.items || []);
+      } catch (e) { items = []; }
+
+      const itemsDevueltos = [];
+      let montoDevueltoCOP = 0;
+
+      items.forEach((it, i) => {
+        const cantDev = Number(document.getElementById(`dev-cant-${i}`)?.value || 0);
+        if (cantDev > 0 && cantDev <= Number(it.cantidad)) {
+          const aplicaMayor = it.tipo === "MAYORISTA" && Number(it.cantidad) >= Number(it.minMay);
+          const precioUnit = aplicaMayor ? Number(it.pMay) : Number(it.pUni);
+          itemsDevueltos.push({ codigo: it.codigo, nombre: it.nombre, cantidad: cantDev });
+          montoDevueltoCOP += precioUnit * cantDev;
+        }
+      });
+
+      if (!itemsDevueltos.length) return alert("Indica una cantidad a devolver mayor a 0.");
+      const motivo = document.getElementById("dev-motivo").value.trim() || "Devolución en caja";
+
+      const devolucion = {
+        id: "DEV-" + Date.now().toString().slice(-6),
+        fecha: new Date().toISOString(),
+        usuario: usuarioActual.Usuario,
+        idVentaOriginal: ticketConsultado.ID_Venta || ticketConsultado.id,
+        itemsDevueltos: itemsDevueltos,
+        montoDevueltoCOP: Math.round(montoDevueltoCOP),
+        motivo: motivo
+      };
+
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "registrar_devolucion", devolucion })
+      });
+      const json = await res.json();
+      if (json.status === "ok") {
+        alert(`✅ Devolución registrada por $${devolucion.montoDevueltoCOP.toLocaleString()} COP y stock devuelto.`);
+        document.getElementById("ticket-resultado").innerHTML = "";
+        ticketConsultado = null;
+        await cargarDatos();
+      } else {
+        alert("Error: " + json.message);
+      }
+    }
+
+    function renderDevoluciones() {
+      const tb = document.getElementById("devoluciones-table");
+      if (!tb) return;
+      tb.innerHTML = (DB.devoluciones || []).slice().reverse().slice(0, 20).map(d => `
+        <tr>
+          <td>${d.ID_Devolucion || d.id}</td>
+          <td>${new Date(d.Fecha || d.fecha).toLocaleString()}</td>
+          <td>${d.ID_Venta_Original || d.idVentaOriginal}</td>
+          <td>${d.Usuario || d.usuario}</td>
+          <td style="color:var(--red); font-weight:bold;">-$${Math.round(d.Monto_Devuelto_COP || d.montoDevueltoCOP || 0).toLocaleString()}</td>
+          <td>${d.Motivo || d.motivo || ""}</td>
+        </tr>
+      `).join("");
     }
 
     // GASTOS
@@ -797,7 +1057,7 @@
       `).join("");
     }
 
-    // ARQUEO Y CIERRE DE CAJA
+    // ARQUEO Y CIERRE DE CAJA (SOLO ADMIN)
     function renderArqueo() {
       const fechaSel = document.getElementById("arqueo-fecha").value || new Date().toISOString().slice(0, 10);
       let vCOP = 0, vNequi = 0, vUSD = 0, vUSDCOP = 0, vVES = 0, vVESCOP = 0;
@@ -831,12 +1091,20 @@
         }
       });
 
+      let devCOP = 0;
+      (DB.devoluciones || []).forEach(d => {
+        const f = String(d.Fecha || d.fecha);
+        if (f.startsWith(fechaSel)) {
+          devCOP += Number(d.Monto_Devuelto_COP || d.montoDevueltoCOP) || 0;
+        }
+      });
+
       const totalVendidoCOP = vCOP + vNequi + vUSDCOP + vVESCOP;
-      const esperadoCOP = totalVendidoCOP - gastosCOP;
+      const esperadoCOP = totalVendidoCOP - gastosCOP - devCOP;
 
       datosArqueoActual = {
         fechaSel, vCOP, vNequi, vUSD, vUSDCOP, vVES, vVESCOP,
-        totalVendidoCOP, gastosCOP, esperadoCOP
+        totalVendidoCOP, gastosCOP, devCOP, esperadoCOP
       };
 
       document.getElementById("arq-cop").innerText = `$${Math.round(vCOP).toLocaleString()} COP`;
@@ -845,6 +1113,7 @@
       document.getElementById("arq-ves").innerText = `${vVES.toFixed(2)} VES ($${Math.round(vVESCOP).toLocaleString()} COP)`;
       document.getElementById("arq-total-ventas").innerText = `$${Math.round(totalVendidoCOP).toLocaleString()} COP`;
       document.getElementById("arq-total-gastos").innerText = `-$${Math.round(gastosCOP).toLocaleString()} COP`;
+      document.getElementById("arq-total-dev").innerText = `-$${Math.round(devCOP).toLocaleString()} COP`;
       document.getElementById("arq-esperado").innerText = `$${Math.round(esperadoCOP).toLocaleString()} COP`;
 
       calcularDescuadre();
@@ -889,6 +1158,7 @@
     }
 
     async function guardarCierreCaja() {
+      if (usuarioActual.Rol !== "ADMIN") return alert("Solo el administrador puede cerrar caja.");
       const resCuadre = calcularDescuadre();
       if (!resCuadre) return alert("Ingresa primero el total contado/entregado para verificar el cuadre.");
 
@@ -910,19 +1180,20 @@
       };
 
       document.getElementById("ticket-print").innerHTML = `
-        <center><strong>CIERRE DE CAJA</strong><br>${cierre.id}<br>Fecha Arqueo: ${a.fechaSel}<br>Cajero: ${cierre.usuario}</center>
+        <center><strong>CIERRE DE CAJA</strong><br>${cierre.id}<br>Fecha Arqueo: ${a.fechaSel}<br>Admin: ${cierre.usuario}</center>
         <hr>
         Efectivo COP: $${cierre.vCOP.toLocaleString()}<br>
         Nequi COP: $${cierre.vNequi.toLocaleString()}<br>
         Dolares USD: ${cierre.vUSD} USD<br>
         Bolivares VES: ${cierre.vVES} VES<br>
         <strong>Total Vendido: $${cierre.totalVendidoCOP.toLocaleString()}</strong><br>
-        Gastos Facturas: -$${cierre.gastosCOP.toLocaleString()}<br>
+        Gastos: -$${cierre.gastosCOP.toLocaleString()}<br>
+        Devoluciones: -$${Math.round(a.devCOP || 0).toLocaleString()}<br>
         <hr>
         <strong>A ENTREGAR: $${cierre.esperadoCOP.toLocaleString()}</strong><br>
         Entregado Real: $${cierre.contadoCOP.toLocaleString()}<br>
         <strong>Estado: ${cierre.estado}</strong><br>
-        <center><br>Firma Cajero: _______________</center>
+        <center><br>Firma: _______________</center>
       `;
       window.print();
 
@@ -936,10 +1207,59 @@
       cargarDatos();
     }
 
+    // CARGA POR LOTES EXCEL / CSV
+    function descargarPlantillaExcel() {
+      const filas = [
+        ["codigo", "nombre", "tipo", "costo", "precioUnidad", "precioMayor", "minMayor", "stock"],
+        ["770001", "Arroz 1Kg", "UNIDAD", 2500, 3500, 3200, 6, 50],
+        ["770002", "Pollo Entero", "PESO", 7000, 9500, 0, 0, 100]
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(filas);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Productos");
+      XLSX.writeFile(wb, "plantilla_inventario.xlsx");
+    }
+
+    function importarExcelLote(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const status = document.getElementById("lote-status");
+      status.innerText = "Leyendo archivo...";
+
+      const reader = new FileReader();
+      reader.onload = async (evt) => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+          if (!rows.length) { status.innerText = "Archivo sin datos."; return; }
+
+          status.innerText = `Subiendo ${rows.length} productos...`;
+          const res = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "importar_productos_lote", productos: rows })
+          });
+          const json = await res.json();
+          if (json.status === "ok") {
+            status.innerText = `✅ ${json.procesados} productos cargados/actualizados.`;
+            e.target.value = "";
+            await cargarDatos();
+          } else {
+            status.innerText = "❌ Error: " + json.message;
+          }
+        } catch (err) {
+          status.innerText = "❌ Error leyendo archivo: " + err.message;
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
     // INVENTARIO
     function renderInventario() {
       const filtro = (document.getElementById("inv-search")?.value || "").toLowerCase().trim();
-      const lista = DB.productos.filter(p => 
+      const lista = DB.productos.filter(p =>
         String(p.Nombre).toLowerCase().includes(filtro) || String(p.Codigo).toLowerCase().includes(filtro)
       );
 
