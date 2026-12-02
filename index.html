@@ -79,6 +79,15 @@
       .view { padding-bottom: 85px; }
     }
 
+        .cat-strip { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .cat-tile { background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; padding: 8px 13px; cursor: pointer; font-weight: 700; font-size: 0.84rem; color: var(--primary); transition: 0.15s; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(15,23,42,0.04); }
+    .cat-tile:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .cat-tile.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 800; }
+    .cat-tile .cat-cnt { font-size: 0.72rem; background: rgba(15,23,42,0.08); padding: 2px 6px; border-radius: 999px; }
+    .cat-main-pin { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 0.78rem; color: var(--muted); font-weight: 600; background: #fff; padding: 5px 10px; border-radius: 10px; border: 1px solid var(--border); }
+    .cat-main-pin select { border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px; font-weight: 700; font-size: 0.78rem; color: var(--primary); background: #f8fafc; }
+    .cat-back-bar { display: none; justify-content: space-between; align-items: center; background: #fef9c3; border: 1px solid #facc15; color: #713f12; padding: 8px 12px; border-radius: 10px; margin-bottom: 10px; font-weight: 700; font-size: 0.84rem; }
+
     .search-bar { width: 100%; padding: 11px 14px; font-size: 0.95rem; border: 2px solid var(--primary); border-radius: 12px; margin-bottom: 12px; background: #fff; box-shadow: var(--shadow); }
     .search-bar:focus { outline: none; border-color: var(--accent); }
 
@@ -279,6 +288,11 @@
       <div class="pos-grid">
         <div>
           <input type="text" id="pos-search" class="search-bar" placeholder="🔍 Código de barras o nombre..." onkeyup="buscarProductoPOS(event)">
+          <div id="pos-category-bar" class="cat-strip"></div>
+          <div id="pos-cat-drill-bar" class="cat-back-bar">
+            <span id="pos-cat-drill-title">Categoría</span>
+            <button type="button" class="btn-sm btn-dark" onclick="volverCategoriasPOS()">← Ver Categorías</button>
+          </div>
           <div class="products-grid" id="pos-products"></div>
         </div>
 
@@ -458,7 +472,7 @@
     <div id="view-inventario" class="view">
       <div class="panel">
         <h3>📥 Carga por Lotes (Excel / CSV)</h3>
-        <p style="font-size:0.85rem; color:var(--muted); margin-top:0;">Columnas: <strong>codigo, nombre, tipo, costo, precioUnidad, precioMayor, minMayor, stock</strong>.</p>
+        <p style="font-size:0.85rem; color:var(--muted); margin-top:0;">Columnas: <strong>codigo, nombre, categoria, tipo, costo, precioUnidad, precioMayor, minMayor, stock</strong>.</p>
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
           <input type="file" id="excel-lote-file" accept=".xlsx,.xls,.csv" onchange="importarExcelLote(event)">
           <button type="button" class="btn-sm btn-blue" onclick="descargarPlantillaExcel()">📄 Descargar Plantilla Excel</button>
@@ -480,6 +494,11 @@
           <div class="field-group">
             <label>Nombre del Producto</label>
             <input type="text" id="prod-nom" placeholder="Ej: Arroz Diana 1Kg">
+          </div>
+          <div class="field-group">
+            <label>Categoría (ej: Pesados, Carnes, Bebidas)</label>
+            <input type="text" id="prod-cat" list="lista-categorias-sugeridas" placeholder="Ej: Pesados">
+            <datalist id="lista-categorias-sugeridas"></datalist>
           </div>
           <div class="field-group">
             <label>Tipo de Venta</label>
@@ -525,7 +544,7 @@
           <input type="text" id="inv-search" placeholder="🔍 Filtrar por nombre o código..." onkeyup="renderInventario()" style="padding:8px 12px; border:1.5px solid var(--border); border-radius:8px; width:260px;">
         </div>
         <table>
-          <thead><tr><th>Foto</th><th>Código</th><th>Nombre</th><th>Tipo</th><th>Costo</th><th>P. Venta</th><th>P. Mayor</th><th>Stock</th><th>Acciones</th></tr></thead>
+          <thead><tr><th>Foto</th><th>Código</th><th>Nombre</th><th>Categoría</th><th>Tipo</th><th>Costo</th><th>P. Venta</th><th>P. Mayor</th><th>Stock</th><th>Acciones</th></tr></thead>
           <tbody id="inv-table"></tbody>
         </table>
       </div>
@@ -604,6 +623,8 @@
     let datosArqueoActual = {};
     let prodPesoPendiente = null;
     let ticketConsultado = null;
+    let categoriaSeleccionadaPOS = "";
+    let categoriaPrincipalPOS = localStorage.getItem("crm_cat_principal_" + CLIENTE_ID) || "";
 
     document.getElementById("arqueo-fecha").value = new Date().toISOString().slice(0, 10);
 
@@ -790,16 +811,128 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
       renderTicketsEspera();
     }
 
+    function obtenerCategoriaProd(p) {
+      const c = String(p.Categoria || p.categoria || "").trim();
+      if (c) return c;
+      if (String(p.Tipo).toUpperCase() === "PESO") return "Pesados";
+      return "General";
+    }
+
+    function actualizarSelectorCategoriaPrincipal(categorias) {
+      const bar = document.getElementById("pos-category-bar");
+      if (!bar) return;
+      const opciones = [`<option value="">Todas (Cuadritos)</option>`].concat(
+        categorias.map(cat => `<option value="${cat.replace(/"/g, '&quot;')}" ${categoriaPrincipalPOS === cat ? 'selected' : ''}>${cat}</option>`)
+      );
+      const pinHtml = `
+        <div class="cat-main-pin" title="Elige qué categoría mostrar por defecto en la pantalla principal del POS">
+          <span>📌 Principal:</span>
+          <select id="sel-cat-principal" onchange="fijarCategoriaPrincipalPOS(this.value)">${opciones.join("")}</select>
+        </div>
+      `;
+      return pinHtml;
+    }
+
+    function fijarCategoriaPrincipalPOS(cat) {
+      categoriaPrincipalPOS = cat || "";
+      localStorage.setItem("crm_cat_principal_" + CLIENTE_ID, categoriaPrincipalPOS);
+      categoriaSeleccionadaPOS = categoriaPrincipalPOS;
+      const txt = (document.getElementById("pos-search")?.value || "").toLowerCase().trim();
+      const base = txt
+        ? DB.productos.filter(p => String(p.Nombre).toLowerCase().includes(txt) || String(p.Codigo).toLowerCase().includes(txt))
+        : DB.productos;
+      renderPOS(base);
+    }
+
+    function abrirCategoriaPOS(cat) {
+      categoriaSeleccionadaPOS = cat;
+      const txt = (document.getElementById("pos-search")?.value || "").toLowerCase().trim();
+      const base = txt
+        ? DB.productos.filter(p => String(p.Nombre).toLowerCase().includes(txt) || String(p.Codigo).toLowerCase().includes(txt))
+        : DB.productos;
+      renderPOS(base);
+    }
+
+    function volverCategoriasPOS() {
+      categoriaSeleccionadaPOS = "";
+      if (categoriaPrincipalPOS) {
+        categoriaPrincipalPOS = "";
+        localStorage.removeItem("crm_cat_principal_" + CLIENTE_ID);
+      }
+      const txt = (document.getElementById("pos-search")?.value || "").toLowerCase().trim();
+      const base = txt
+        ? DB.productos.filter(p => String(p.Nombre).toLowerCase().includes(txt) || String(p.Codigo).toLowerCase().includes(txt))
+        : DB.productos;
+      renderPOS(base);
+    }
+
     function renderPOS(lista) {
       const grid = document.getElementById("pos-products");
-      grid.innerHTML = lista.map(p => `
-        <div class="prod-card" onclick="agregarAlCarrito('${p.Codigo}')">
-          <img src="${p.Foto_URL || 'https://via.placeholder.com/150?text=Sin+Foto'}" alt="">
-          <div class="title">${p.Nombre}</div>
-          <div class="price">$${Number(p.Precio_Unidad_COP).toLocaleString()}</div>
-          <span class="tag">${p.Tipo} • Stock: ${p.Stock}</span>
-        </div>
-      `).join("");
+      const catBar = document.getElementById("pos-category-bar");
+      const drillBar = document.getElementById("pos-cat-drill-bar");
+      const drillTitle = document.getElementById("pos-cat-drill-title");
+      const txtBuscado = (document.getElementById("pos-search")?.value || "").toLowerCase().trim();
+
+      const todasCats = Array.from(new Set((DB.productos || []).map(obtenerCategoriaProd))).sort((a, b) => a.localeCompare(b));
+      const dl = document.getElementById("lista-categorias-sugeridas");
+      if (dl) dl.innerHTML = todasCats.map(c => `<option value="${c.replace(/"/g, '&quot;')}"></option>`).join("");
+
+      const pinHtml = actualizarSelectorCategoriaPrincipal(todasCats);
+
+      if (txtBuscado) {
+        if (catBar) catBar.innerHTML = pinHtml || "";
+        if (drillBar) drillBar.style.display = "none";
+        grid.innerHTML = lista.map(p => `
+          <div class="prod-card" onclick="agregarAlCarrito('${p.Codigo}')">
+            <img src="${p.Foto_URL || 'https://via.placeholder.com/150?text=Sin+Foto'}" alt="">
+            <div class="title">${p.Nombre}</div>
+            <div class="price">$${Number(p.Precio_Unidad_COP).toLocaleString()}</div>
+            <span class="tag">${obtenerCategoriaProd(p)} • Stock: ${p.Stock}</span>
+          </div>
+        `).join("");
+        return;
+      }
+
+      const activa = categoriaSeleccionadaPOS || categoriaPrincipalPOS || "";
+
+      if (!activa) {
+        if (catBar) catBar.innerHTML = pinHtml || "";
+        if (drillBar) drillBar.style.display = "none";
+        grid.innerHTML = todasCats.map(cat => {
+          const itemsCat = (DB.productos || []).filter(p => obtenerCategoriaProd(p) === cat);
+          const fotoPortada = itemsCat.find(x => x.Foto_URL)?.Foto_URL || 'https://via.placeholder.com/150?text=Categoria';
+          return `
+            <div class="prod-card" onclick="abrirCategoriaPOS('${cat.replace(/'/g, "\'")}')">
+              <img src="${fotoPortada}" alt="">
+              <div class="title">📁 ${cat}</div>
+              <div class="price" style="font-size:0.85rem; color:var(--primary);">${itemsCat.length} productos</div>
+              <span class="tag">Toca para abrir</span>
+            </div>
+          `;
+        }).join("");
+      } else {
+        const filtradosCat = lista.filter(p => obtenerCategoriaProd(p) === activa);
+        if (catBar) {
+          const chips = todasCats.map(cat => `
+            <button type="button" class="cat-tile ${cat === activa ? 'active' : ''}" onclick="abrirCategoriaPOS('${cat.replace(/'/g, "\'")}')">
+              ${cat} <span class="cat-cnt">${(DB.productos || []).filter(p => obtenerCategoriaProd(p) === cat).length}</span>
+            </button>
+          `).join("");
+          catBar.innerHTML = chips + (pinHtml || "");
+        }
+        if (drillBar) {
+          drillBar.style.display = "flex";
+          if (drillTitle) drillTitle.innerText = `📂 Categoría: ${activa} (${filtradosCat.length})`;
+        }
+        grid.innerHTML = filtradosCat.map(p => `
+          <div class="prod-card" onclick="agregarAlCarrito('${p.Codigo}')">
+            <img src="${p.Foto_URL || 'https://via.placeholder.com/150?text=Sin+Foto'}" alt="">
+            <div class="title">${p.Nombre}</div>
+            <div class="price">$${Number(p.Precio_Unidad_COP).toLocaleString()}</div>
+            <span class="tag">${p.Tipo} • Stock: ${p.Stock}</span>
+          </div>
+        `).join("");
+      }
     }
 
     function buscarProductoPOS(e) {
@@ -1451,9 +1584,9 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
     // CARGA POR LOTES EXCEL / CSV
     function descargarPlantillaExcel() {
       const filas = [
-        ["codigo", "nombre", "tipo", "costo", "precioUnidad", "precioMayor", "minMayor", "stock"],
-        ["770001", "Arroz 1Kg", "UNIDAD", 2500, 3500, 3200, 6, 50],
-        ["770002", "Pollo Entero", "PESO", 7000, 9500, 0, 0, 100]
+        ["codigo", "nombre", "categoria", "tipo", "costo", "precioUnidad", "precioMayor", "minMayor", "stock"],
+        ["770001", "Arroz 1Kg", "Víveres", "UNIDAD", 2500, 3500, 3200, 6, 50],
+        ["770002", "Pollo Entero", "Pesados", "PESO", 7000, 9500, 0, 0, 100]
       ];
       const ws = XLSX.utils.aoa_to_sheet(filas);
       const wb = XLSX.utils.book_new();
@@ -1509,6 +1642,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
           <td><img src="${p.Foto_URL || ''}" width="40" height="40" style="object-fit:cover;border-radius:6px;"></td>
           <td>${p.Codigo}</td>
           <td><strong>${p.Nombre}</strong></td>
+          <td><span class="tag">${obtenerCategoriaProd(p)}</span></td>
           <td>${p.Tipo}</td>
           <td>$${Number(p.Costo_COP || 0).toLocaleString()}</td>
           <td>$${Number(p.Precio_Unidad_COP).toLocaleString()}</td>
@@ -1529,6 +1663,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
       document.getElementById("prod-codigo-original").value = p.Codigo;
       document.getElementById("prod-cod").value = p.Codigo;
       document.getElementById("prod-nom").value = p.Nombre;
+      document.getElementById("prod-cat").value = obtenerCategoriaProd(p);
       document.getElementById("prod-tipo").value = p.Tipo || "UNIDAD";
       document.getElementById("prod-costo").value = p.Costo_COP || 0;
       document.getElementById("prod-puni").value = p.Precio_Unidad_COP || 0;
@@ -1615,6 +1750,7 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
           codigoOriginal: codOrig,
           codigo: cod,
           nombre: nom,
+          categoria: document.getElementById("prod-cat").value.trim() || (document.getElementById("prod-tipo").value === "PESO" ? "Pesados" : "General"),
           tipo: document.getElementById("prod-tipo").value,
           costo: Number(document.getElementById("prod-costo").value) || 0,
           precioUnidad: Number(document.getElementById("prod-puni").value) || 0,
