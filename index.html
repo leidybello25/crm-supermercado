@@ -1,3 +1,8 @@
+
+
+
+Icono de HTML
+index
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1315,20 +1320,36 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
         motivo: motivo
       };
 
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "registrar_devolucion", devolucion })
+      DB.devoluciones = DB.devoluciones || [];
+      DB.devoluciones.push(devolucion);
+      (devolucion.itemsDevueltos || []).forEach(it => {
+        const p = DB.productos.find(x => String(x.Codigo) === String(it.codigo));
+        if (p) p.Stock = Number(p.Stock || 0) + Number(it.cantidad || 0);
       });
-      const json = await res.json();
-      if (json.status === "ok") {
-        alert(`✅ Devolución registrada por $${devolucion.montoDevueltoCOP.toLocaleString()} COP y stock devuelto.`);
-        document.getElementById("ticket-resultado").innerHTML = "";
-        ticketConsultado = null;
-        await cargarDatos();
+      localStorage.setItem("crm_db_" + CLIENTE_ID, JSON.stringify(DB));
+
+      if (navigator.onLine) {
+        try {
+          const res = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "registrar_devolucion", devolucion })
+          });
+          const json = await res.json();
+          if (json.status !== "ok") {
+            encolarOffline("registrar_devolucion", { devolucion });
+          }
+        } catch (e) {
+          encolarOffline("registrar_devolucion", { devolucion });
+        }
       } else {
-        alert("Error: " + json.message);
+        encolarOffline("registrar_devolucion", { devolucion });
       }
+
+      alert(`✅ Devolución registrada por $${devolucion.montoDevueltoCOP.toLocaleString()} COP y stock devuelto.`);
+      document.getElementById("ticket-resultado").innerHTML = "";
+      ticketConsultado = null;
+      await procesarDB();
     }
 
     function renderDevoluciones() {
@@ -1378,21 +1399,33 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
           fotoBase64: fotoBase64
         };
 
-        const res = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "guardar_gasto", gasto })
-        });
-        const json = await res.json();
-        if (json.status === "ok") {
-          alert("✅ Gasto registrado correctamente");
-          document.getElementById("gasto-concepto").value = "";
-          document.getElementById("gasto-monto").value = "";
-          document.getElementById("gasto-foto").value = "";
-          await cargarDatos();
+        DB.gastos = DB.gastos || [];
+        DB.gastos.push(gasto);
+        localStorage.setItem("crm_db_" + CLIENTE_ID, JSON.stringify(DB));
+
+        if (navigator.onLine) {
+          try {
+            const res = await fetch(API_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({ action: "guardar_gasto", gasto })
+            });
+            const json = await res.json();
+            if (json.status !== "ok") {
+              encolarOffline("guardar_gasto", { gasto });
+            }
+          } catch (e) {
+            encolarOffline("guardar_gasto", { gasto });
+          }
         } else {
-          alert("Error: " + json.message);
+          encolarOffline("guardar_gasto", { gasto });
         }
+
+        alert("✅ Gasto registrado correctamente");
+        document.getElementById("gasto-concepto").value = "";
+        document.getElementById("gasto-monto").value = "";
+        document.getElementById("gasto-foto").value = "";
+        await procesarDB();
       } catch (err) {
         alert("Error de conexión: " + err.message);
       } finally {
@@ -1859,9 +1892,29 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
       cargarDatos();
     }
 
+    function obtenerColaOffline() {
+      const key = "crm_offline_cola_" + CLIENTE_ID;
+      const cola = JSON.parse(localStorage.getItem(key) || "[]");
+      const legacyVentas = JSON.parse(localStorage.getItem("crm_offline_ventas_" + CLIENTE_ID) || "[]");
+      if (legacyVentas.length) {
+        legacyVentas.forEach(v => cola.push({ action: "guardar_venta", payload: { venta: v } }));
+        localStorage.removeItem("crm_offline_ventas_" + CLIENTE_ID);
+        localStorage.setItem(key, JSON.stringify(cola));
+      }
+      return cola;
+    }
+
+    function encolarOffline(action, payload) {
+      const key = "crm_offline_cola_" + CLIENTE_ID;
+      const cola = obtenerColaOffline();
+      cola.push({ action, payload });
+      localStorage.setItem(key, JSON.stringify(cola));
+      actualizarEstadoRed();
+    }
+
     function actualizarEstadoRed() {
       const badge = document.getElementById("net-status");
-      const cola = JSON.parse(localStorage.getItem("crm_offline_ventas_" + CLIENTE_ID) || "[]");
+      const cola = obtenerColaOffline();
       if (navigator.onLine) {
         badge.className = "badge online"; badge.innerText = "En línea";
       } else {
@@ -1872,12 +1925,26 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
     }
 
     async function sincronizarOffline() {
-      const cola = JSON.parse(localStorage.getItem("crm_offline_ventas_" + CLIENTE_ID) || "[]");
-      for (let venta of cola) {
-        await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "guardar_venta", venta }) });
+      const key = "crm_offline_cola_" + CLIENTE_ID;
+      const cola = obtenerColaOffline();
+      const pendientes = [];
+      for (let item of cola) {
+        try {
+          const bodyObj = Object.assign({ action: item.action }, item.payload || {});
+          const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(bodyObj) });
+          const json = await res.json();
+          if (json.status !== "ok") pendientes.push(item);
+        } catch (e) {
+          pendientes.push(item);
+        }
       }
-      localStorage.removeItem("crm_offline_ventas_" + CLIENTE_ID);
-      alert("✅ Ventas sincronizadas");
+      if (pendientes.length) {
+        localStorage.setItem(key, JSON.stringify(pendientes));
+        alert("⚠️ Algunos pendientes no se pudieron subir.");
+      } else {
+        localStorage.removeItem(key);
+        alert("✅ Todo sincronizado");
+      }
       cargarDatos();
     }
 
@@ -1890,3 +1957,4 @@ Si deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela
   </script>
 </body>
 </html>
+Designing offline POS expense storage
