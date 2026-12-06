@@ -181,6 +181,68 @@
       #ticket-print { display: block; position: absolute; left: 0; top: 0; width: 58mm; font-family: monospace; font-size: 12px; color: #000; }
     }
   </style>
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CRM POS">
+  <link id="pwa-manifest-link" rel="manifest">
+  <script>
+    (function() {
+      const svgIcon = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#0f172a"/><circle cx="96" cy="96" r="64" fill="#facc15"/><text x="96" y="118" font-size="68" text-anchor="middle" fill="#0f172a" font-family="Arial,sans-serif" font-weight="bold">POS</text></svg>');
+      const iconUrl = "data:image/svg+xml," + svgIcon;
+      const manifest = {
+        name: "CRM POS | Belloi.shop",
+        short_name: "CRM POS",
+        start_url: "./",
+        scope: "./",
+        display: "standalone",
+        background_color: "#f1f5f9",
+        theme_color: "#0f172a",
+        icons: [
+          { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+          { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      const link = document.getElementById("pwa-manifest-link");
+      if (link) link.href = URL.createObjectURL(blob);
+
+      if ("serviceWorker" in navigator) {
+        const swCode = `
+          const CACHE_NAME = "crm-pos-pwa-v1";
+          self.addEventListener("install", (event) => {
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.addAll(["./", "./index.html"]).catch(() => {}))
+            );
+            self.skipWaiting();
+          });
+          self.addEventListener("activate", (event) => {
+            event.waitUntil(
+              caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+            );
+            self.clients.claim();
+          });
+          self.addEventListener("fetch", (event) => {
+            if (event.request.method !== "GET") return;
+            const url = new URL(event.request.url);
+            if (url.origin === self.location.origin) {
+              event.respondWith(
+                fetch(event.request).then((res) => {
+                  const copy = res.clone();
+                  caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
+                  return res;
+                }).catch(() => caches.match(event.request).then((r) => r || caches.match("./index.html")))
+              );
+            }
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: "application/javascript" });
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        });
+      }
+    })();
+  </script>
 </head>
 <body>
 
