@@ -1302,12 +1302,29 @@
     }
 
     function extraerItemsVenta(v) {
-      const raw = v.items ?? v.Items ?? v.Items_JSON ?? v.items_json ?? [];
-      if (Array.isArray(raw)) return raw;
-      if (typeof raw === "string" && raw.trim()) {
-        try { return JSON.parse(raw); } catch (e) { return []; }
-      }
-      return [];
+  if (!v || typeof v !== "object") return [];
+  const candidatos = [v.items, v.Items, v.Items_JSON, v.items_json, v.Productos, v.productos, v.Detalle, v.detalle];
+  for (const val of candidatos) {
+    if (Array.isArray(val) && val.length) return val;
+    if (typeof val === "string" && val.trim()) {
+      try {
+        const parsed = JSON.parse(val);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      } catch (e) {}
+    }
+  }
+  for (const val of Object.values(v)) {
+    if (Array.isArray(val) && val.length && typeof val[0] === "object") return val;
+    if (typeof val === "string" && val.trim().startsWith("[")) {
+      try {
+        const parsed = JSON.parse(val);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      } catch (e) {}
+    }
+  }
+  return [];
+}
+
     }
 
     function renderTicketsRecientes() {
