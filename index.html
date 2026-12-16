@@ -24,18 +24,6 @@
     * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); -webkit-tap-highlight-color: transparent; }
 
-    .lic-banner {
-      display: none;
-      padding: 9px 14px;
-      text-align: center;
-      font-size: 0.84rem;
-      font-weight: 700;
-      border-bottom: 1px solid rgba(0,0,0,0.08);
-    }
-    .lic-banner.info { background: #eff6ff; color: #1e40af; }
-    .lic-banner.warn { background: #fef08a; color: #713f12; border-bottom: 2px solid #eab308; }
-    .lic-banner.danger { background: #fee2e2; color: #991b1b; }
-
     #login-screen { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 16px; }
     .login-box { background: var(--card); padding: 2rem 1.75rem; border-radius: 16px; width: 100%; max-width: 350px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.35); border-top: 5px solid var(--accent); }
     .login-box h2 { margin: 0 0 6px; color: var(--primary); font-size: 1.5rem; }
@@ -158,7 +146,7 @@
     .cuadre-ok { background: #d1fae5; color: #065f46; border: 1px solid #10b981; }
     .cuadre-sobra { background: #fef9c3; color: #854d0e; border: 1px solid #facc15; }
     .cuadre-falta { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
-    .ticket-detalle-card { background: #f8fafc; border: 1.5px solid var(--accent); border-radius: 10px; padding: 14px; margin-top: 12px; }
+    .ticket-detalle-card { background: #f8fafc; border: 2px solid var(--accent); border-radius: 10px; padding: 14px; margin-top: 12px; }
 
     .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); z-index: 9999; justify-content: center; align-items: center; padding: 15px; }
     .modal-peso { background: #fff; border-radius: 18px; width: 100%; max-width: 420px; padding: 20px; box-shadow: 0 20px 45px rgba(0,0,0,0.45); text-align: center; }
@@ -212,7 +200,7 @@
 
       if ("serviceWorker" in navigator) {
         const swCode = `
-          const CACHE_NAME = "crm-pos-pwa-v4";
+          const CACHE_NAME = "crm-pos-pwa-v3";
           const ASSETS = ["./", "./index.html", "https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"];
           self.addEventListener("install", (event) => {
             event.waitUntil(
@@ -256,7 +244,6 @@
     <div class="login-box">
       <h2>🛒 CRM POS</h2>
       <div class="login-brand">SISTEMA CONTABLE Y PUNTO DE VENTA</div>
-      <div id="lic-banner-login" class="lic-banner" style="border-radius:10px; margin-bottom:10px;"></div>
       <input type="text" id="log-user" placeholder="Usuario (ej: admin)">
       <input type="password" id="log-pass" placeholder="Clave (ej: 1234)">
       <button class="btn" style="margin-top:8px;" onclick="iniciarSesion()">Ingresar al Sistema</button>
@@ -318,7 +305,6 @@
   </div>
 
   <div id="app" style="display:none;">
-    <div id="lic-banner-app" class="lic-banner"></div>
     <header>
       <div class="header-top">
         <div class="brand-pill">🛒 POS <span id="lbl-cliente-pill" style="font-size:0.72rem; background:rgba(255,255,255,0.12); color:#fff; padding:2px 7px; border-radius:6px;"></span></div>
@@ -433,8 +419,8 @@
       <div class="panel">
         <h3>🔎 Validar Ticket / Factura y Devoluciones</h3>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <input type="text" id="buscar-ticket-id" placeholder="Busca por ID (ej: V-123456) o cajero..." onkeyup="renderTicketsRecientes()" style="flex:1; min-width:200px; padding:10px; border:1.5px solid var(--border); border-radius:10px;">
-          <button type="button" class="btn btn-dark" style="width:auto;" onclick="buscarTicketAnterior()">Abrir Ticket</button>
+          <input type="text" id="buscar-ticket-id" placeholder="Filtra por ID de ticket (ej: V-123456) o cajero..." onkeyup="renderTicketsRecientes()" style="flex:1; min-width:200px; padding:10px; border:1.5px solid var(--border); border-radius:10px;">
+          <button type="button" class="btn btn-dark" style="width:auto;" onclick="buscarTicketAnterior()">Buscar Ticket</button>
         </div>
         <div id="ticket-resultado"></div>
       </div>
@@ -687,7 +673,7 @@
 
   <script>
     const API_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbwvQpbQH1N_hNkCa4wUQE8TGvcsp5YZfskJrTvrYHSv-EEBM7NmeNuBzckPc1B60rO-/exec";
-    const LICENCIA_API_URL = "https://script.google.com/macros/s/AKfycbwmwrr7lXhrg9RE-y07DsvnNJ1skNHvDAIXB-y0SjaLR2AjUZpKt7M0lr0lIrPnjSObrQ/exec";
+    const LICENCIA_API_URL = "https://script.google.com/macros/s/AKfycbwESuTmA8YOMNo1hN2fIYuYNJzbZ6FwoArIGRm0RSZDA8jf2dt26aDX7Ag5Ir-WA-lZyQ/exec";
     const urlParams = new URLSearchParams(window.location.search);
     const CLIENTE_ID = (urlParams.get("id") || localStorage.getItem("crm_cliente_id") || "CLI-001").trim().toUpperCase();
     if (urlParams.get("id")) localStorage.setItem("crm_cliente_id", CLIENTE_ID);
@@ -706,46 +692,6 @@
     let categoriaPrincipalPOS = localStorage.getItem("crm_cat_principal_" + CLIENTE_ID) || "";
 
     document.getElementById("arqueo-fecha").value = new Date().toISOString().slice(0, 10);
-
-    function actualizarAvisoLicencia(lic) {
-      const bLogin = document.getElementById("lic-banner-login");
-      const bApp = document.getElementById("lic-banner-app");
-      if (!lic) return;
-
-      const fechaVence = String(lic.fechaVencimiento || lic.vence || "").slice(0, 10);
-      let dias = typeof lic.diasRestantes === "number" ? lic.diasRestantes : null;
-      if (dias === null && fechaVence) {
-        const hoy = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00");
-        const vence = new Date(fechaVence + "T00:00:00");
-        dias = Math.ceil((vence - hoy) / 86400000);
-      }
-
-      let texto = "";
-      let clase = "info";
-
-      if (lic.activo === false || (dias !== null && dias <= 0)) {
-        texto = `⛔ ${lic.mensaje || "Tu licencia está vencida o suspendida. Contacta soporte para reactivar."}`;
-        clase = "danger";
-      } else if (dias !== null && dias <= 5) {
-        const diaTxt = dias === 1 ? "1 día" : `${dias} días`;
-        texto = `⚠️ Atención: Te faltan ${diaTxt} para que se venza tu licencia (vence el ${fechaVence}). Por favor realiza el pago con anticipación.`;
-        clase = "warn";
-      } else if (dias !== null) {
-        texto = `⏳ Licencia activa: te quedan ${dias} días (vence el ${fechaVence}).`;
-        clase = "info";
-      }
-
-      [bLogin, bApp].forEach(el => {
-        if (!el) return;
-        if (texto) {
-          el.className = `lic-banner ${clase}`;
-          el.innerText = texto;
-          el.style.display = "block";
-        } else {
-          el.style.display = "none";
-        }
-      });
-    }
 
     function obtenerEncabezadoTicket() {
       const def = {
@@ -791,13 +737,10 @@
           localStorage.setItem("crm_api_url_" + CLIENTE_ID, API_URL);
         }
         localStorage.setItem("crm_licencia_cache_" + CLIENTE_ID, JSON.stringify(lic));
-        actualizarAvisoLicencia(lic);
         return lic;
       } catch (e) {
         const cache = localStorage.getItem("crm_licencia_cache_" + CLIENTE_ID);
-        const lic = cache ? JSON.parse(cache) : { activo: true };
-        actualizarAvisoLicencia(lic);
-        return lic;
+        return cache ? JSON.parse(cache) : { activo: true };
       }
     }
 
@@ -885,7 +828,7 @@
         document.getElementById("log-msg").innerText = "Verificando licencia...";
         const lic = await verificarLicenciaCliente();
         if (!lic.activo) {
-          document.getElementById("log-msg").innerText = "⛔ " + (lic.mensaje || "Suscripción suspendida o vencida.");
+          document.getElementById("log-msg").innerText = "⛔ " + (lic.mensaje || "Suscripción suspendida.");
           return;
         }
         document.getElementById("log-msg").innerText = "";
@@ -1367,7 +1310,7 @@
         const id = String(v.ID_Venta || v.id || "").toUpperCase();
         const usr = String(v.Usuario || v.usuario || "").toUpperCase();
         return id.includes(q) || usr.includes(q);
-      }).slice(0, 30);
+      }).slice(0, 40);
 
       tb.innerHTML = lista.map(v => {
         const id = v.ID_Venta || v.id;
