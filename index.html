@@ -1287,7 +1287,7 @@
     function imprimirTicket(v) {
       const h = obtenerEncabezadoTicket();
       const lineasExtra = h.lineas ? `<br>${h.lineas.replace(/\n/g, "<br>")}` : "";
-      const lineas = v.items.map(i => `${i.nombre}<br>${i.cantidad} x $${i.pUni} = $${Math.round(i.cantidad * i.pUni)}`).join("<br>");
+      const lineas = (v.items || []).map(i => `${i.nombre || i.Nombre}<br>${i.cantidad ?? i.Cantidad} x $${i.pUni ?? i.precioUnidad ?? 0} = $${Math.round((i.cantidad ?? i.Cantidad ?? 0) * (i.pUni ?? i.precioUnidad ?? 0))}`).join("<br>");
       document.getElementById("ticket-print").innerHTML = `
         <center><strong>${h.titulo}</strong>${lineasExtra}<br>Ticket: ${v.id}<br>${new Date(v.fecha).toLocaleString()}<br>Cajero: ${v.usuario}</center>
         <hr>${lineas}<hr>
@@ -1299,6 +1299,15 @@
         <center><br>COMPROBANTE DE CONTROL INTERNO<br>(NO SUSTITUYE FACTURA FISCAL)<br>${h.pie}</center>
       `;
       window.print();
+    }
+
+    function extraerItemsVenta(v) {
+      const raw = v.items ?? v.Items ?? v.Items_JSON ?? v.items_json ?? [];
+      if (Array.isArray(raw)) return raw;
+      if (typeof raw === "string" && raw.trim()) {
+        try { return JSON.parse(raw); } catch (e) { return []; }
+      }
+      return [];
     }
 
     function renderTicketsRecientes() {
@@ -1347,17 +1356,14 @@
       }
 
       ticketConsultado = v;
-      let items = [];
-      try {
-        items = typeof v.Items_JSON === "string" ? JSON.parse(v.Items_JSON) : (v.items || []);
-      } catch (e) { items = []; }
+      const items = extraerItemsVenta(v);
 
       cont.innerHTML = `
         <div class="ticket-detalle-card">
           <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
             <div>
               <strong>Ticket: ${v.ID_Venta || v.id}</strong> | Fecha: ${new Date(v.Fecha || v.fecha).toLocaleString()}<br>
-              Cajero: ${v.Usuario || v.usuario} | Pago: ${v.Metodo_Pago || v.metodoPago || v.Moneda_Pago || v.moneda} | Total: <strong>$${Math.round(v.Total_COP || v.totalCOP).toLocaleString()} COP</strong>
+              Cajero: ${v.Usuario || v.usuario} | Pago: ${v.Metodo_Pago || v.metodoPago || v.Moneda_Pago || v.moneda} | Total: <strong>$${Math.round(v.Total_COP || v.totalCOP || 0).toLocaleString()} COP</strong>
             </div>
             <div style="display:flex; gap:6px;">
               <button type="button" class="btn-sm btn-dark" onclick="reimprimirTicketConsultado()">🖨️ Reimprimir</button>
@@ -1367,14 +1373,14 @@
           <table style="margin-top:10px;">
             <thead><tr><th>Producto</th><th>Cant. Vendida</th><th>Precio Unit.</th><th>Cant. a Devolver</th></tr></thead>
             <tbody>
-              ${items.map((it, i) => `
+              ${items.length ? items.map((it, i) => `
                 <tr>
-                  <td>${it.nombre} (${it.codigo})</td>
-                  <td>${it.cantidad}</td>
-                  <td>$${Number(it.pUni || 0).toLocaleString()}</td>
-                  <td><input type="number" step="any" min="0" max="${it.cantidad}" value="0" id="dev-cant-${i}" style="width:80px; padding:4px;"></td>
+                  <td>${it.nombre || it.Nombre || ""} (${it.codigo || it.Codigo || ""})</td>
+                  <td>${it.cantidad ?? it.Cantidad ?? 0}</td>
+                  <td>$${Number(it.pUni ?? it.precioUnidad ?? it.Precio_Unidad_COP ?? 0).toLocaleString()}</td>
+                  <td><input type="number" step="any" min="0" max="${it.cantidad ?? it.Cantidad ?? 0}" value="0" id="dev-cant-${i}" style="width:80px; padding:4px;"></td>
                 </tr>
-              `).join("")}
+              `).join("") : `<tr><td colspan="4" style="color:var(--red);text-align:center;">Sin detalle de productos en este ticket</td></tr>`}
             </tbody>
           </table>
           <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
@@ -1387,18 +1393,11 @@
 
     function reimprimirTicketConsultado() {
       if (!ticketConsultado) return;
-      let items = [];
-      try {
-        items = typeof ticketConsultado.Items_JSON === "string"
-          ? JSON.parse(ticketConsultado.Items_JSON)
-          : (ticketConsultado.items || []);
-      } catch (e) { items = []; }
-
       imprimirTicket({
         id: ticketConsultado.ID_Venta || ticketConsultado.id,
         fecha: ticketConsultado.Fecha || ticketConsultado.fecha,
         usuario: ticketConsultado.Usuario || ticketConsultado.usuario,
-        items: items,
+        items: extraerItemsVenta(ticketConsultado),
         subtotal: ticketConsultado.Subtotal_COP || ticketConsultado.subtotal || 0,
         ajuste: ticketConsultado.Ajuste_COP || ticketConsultado.ajuste || 0,
         metodoPago: ticketConsultado.Metodo_Pago || ticketConsultado.metodoPago || "",
@@ -1411,22 +1410,20 @@
 
     async function procesarDevolucionTicket() {
       if (!ticketConsultado) return;
-      let items = [];
-      try {
-        items = typeof ticketConsultado.Items_JSON === "string"
-          ? JSON.parse(ticketConsultado.Items_JSON)
-          : (ticketConsultado.items || []);
-      } catch (e) { items = []; }
+      const items = extraerItemsVenta(ticketConsultado);
 
       const itemsDevueltos = [];
       let montoDevueltoCOP = 0;
 
       items.forEach((it, i) => {
+        const cantVend = Number(it.cantidad ?? it.Cantidad ?? 0);
         const cantDev = Number(document.getElementById(`dev-cant-${i}`)?.value || 0);
-        if (cantDev > 0 && cantDev <= Number(it.cantidad)) {
-          const aplicaMayor = it.tipo === "MAYORISTA" && Number(it.cantidad) >= Number(it.minMay);
-          const precioUnit = aplicaMayor ? Number(it.pMay) : Number(it.pUni);
-          itemsDevueltos.push({ codigo: it.codigo, nombre: it.nombre, cantidad: cantDev });
+        if (cantDev > 0 && cantDev <= cantVend) {
+          const aplicaMayor = (it.tipo || it.Tipo) === "MAYORISTA" && cantVend >= Number(it.minMay ?? it.Min_Mayorista ?? 999999);
+          const pUni = Number(it.pUni ?? it.precioUnidad ?? it.Precio_Unidad_COP ?? 0);
+          const pMay = Number(it.pMay ?? it.precioMayor ?? it.Precio_Mayorista_COP ?? pUni);
+          const precioUnit = aplicaMayor ? pMay : pUni;
+          itemsDevueltos.push({ codigo: it.codigo || it.Codigo, nombre: it.nombre || it.Nombre, cantidad: cantDev });
           montoDevueltoCOP += precioUnit * cantDev;
         }
       });
