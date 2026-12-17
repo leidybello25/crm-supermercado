@@ -673,7 +673,7 @@
 
   <script>
     const API_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbwvQpbQH1N_hNkCa4wUQE8TGvcsp5YZfskJrTvrYHSv-EEBM7NmeNuBzckPc1B60rO-/exec";
-    const LICENCIA_API_URL = "https://script.google.com/macros/s/AKfycbwESuTmA8YOMNo1hN2fIYuYNJzbZ6FwoArIGRm0RSZDA8jf2dt26aDX7Ag5Ir-WA-lZyQ/exec";
+    const LICENCIA_API_URL = "https://script.google.com/macros/s/AKfycbwmwrr7lXhrg9RE-y07DsvnNJ1skNHvDAIXB-y0SjaLR2AjUZpKt7M0lr0lIrPnjSObrQ/exec";
     const urlParams = new URLSearchParams(window.location.search);
     const CLIENTE_ID = (urlParams.get("id") || localStorage.getItem("crm_cliente_id") || "CLI-001").trim().toUpperCase();
     if (urlParams.get("id")) localStorage.setItem("crm_cliente_id", CLIENTE_ID);
@@ -704,14 +704,15 @@
       }
 
       let dias = Number(lic?.diasRestantes ?? lic?.dias_restantes ?? lic?.dias ?? NaN);
-      const fechaFin = lic?.fechaVencimiento || lic?.fecha_vencimiento || lic?.vencimiento || "";
+      const fechaFin = lic?.fechaVencimiento || lic?.fecha_vencimiento || lic?.vencimiento || lic?.vence || "";
       if (isNaN(dias) && fechaFin) {
-        const ms = new Date(fechaFin).getTime() - Date.now();
+        const ms = new Date(String(fechaFin).slice(0, 10) + "T23:59:59").getTime() - Date.now();
         if (!isNaN(ms)) dias = Math.ceil(ms / 86400000);
       }
 
       if (!isNaN(dias) && dias >= 0) {
-        bar.innerText = `⚠️ Tu licencia se vence en ${dias} ${dias === 1 ? "día" : "días"}.`;
+        const txtFecha = fechaFin ? ` (Vence: ${String(fechaFin).slice(0, 10)})` : "";
+        bar.innerText = `⚠️ Tu licencia se vence en ${dias} ${dias === 1 ? "día" : "días"}${txtFecha}.`;
         bar.style.display = "block";
       } else {
         bar.style.display = "none";
