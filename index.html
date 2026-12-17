@@ -146,7 +146,7 @@
     .cuadre-ok { background: #d1fae5; color: #065f46; border: 1px solid #10b981; }
     .cuadre-sobra { background: #fef9c3; color: #854d0e; border: 1px solid #facc15; }
     .cuadre-falta { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
-    .ticket-detalle-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 12px; }
+    .ticket-detalle-card { background: #f8fafc; border: 2px solid var(--accent); border-radius: 10px; padding: 14px; margin-top: 12px; }
 
     .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78); z-index: 9999; justify-content: center; align-items: center; padding: 15px; }
     .modal-peso { background: #fff; border-radius: 18px; width: 100%; max-width: 420px; padding: 20px; box-shadow: 0 20px 45px rgba(0,0,0,0.45); text-align: center; }
@@ -200,7 +200,7 @@
 
       if ("serviceWorker" in navigator) {
         const swCode = `
-          const CACHE_NAME = "crm-pos-pwa-v2";
+          const CACHE_NAME = "crm-pos-pwa-v5";
           const ASSETS = ["./", "./index.html", "https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"];
           self.addEventListener("install", (event) => {
             event.waitUntil(
@@ -416,13 +416,21 @@
     </div>
 
     <div id="view-tickets" class="view">
-      <div class="panel" style="max-width:850px;">
-        <h3>🔎 Validar Ticket Anterior y Devoluciones</h3>
+      <div class="panel">
+        <h3>🔎 Validar Ticket / Factura y Devoluciones</h3>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <input type="text" id="buscar-ticket-id" placeholder="Escribe ID de ticket (ej: V-123456)..." style="flex:1; min-width:200px; padding:10px; border:1.5px solid var(--border); border-radius:10px;">
+          <input type="text" id="buscar-ticket-id" placeholder="Filtra por ID de ticket (ej: V-123456) o cajero..." onkeyup="renderTicketsRecientes()" style="flex:1; min-width:200px; padding:10px; border:1.5px solid var(--border); border-radius:10px;">
           <button type="button" class="btn btn-dark" style="width:auto;" onclick="buscarTicketAnterior()">Buscar Ticket</button>
         </div>
         <div id="ticket-resultado"></div>
+      </div>
+
+      <div class="panel">
+        <h3>🧾 Últimos Tickets / Facturas Emitidas</h3>
+        <table>
+          <thead><tr><th>ID Ticket</th><th>Fecha</th><th>Cajero</th><th>Pago</th><th>Total COP</th><th>Acción</th></tr></thead>
+          <tbody id="tickets-recientes-table"></tbody>
+        </table>
       </div>
 
       <div class="panel">
@@ -685,6 +693,31 @@
 
     document.getElementById("arqueo-fecha").value = new Date().toISOString().slice(0, 10);
 
+    function mostrarAvisoLicencia(lic) {
+      let bar = document.getElementById("aviso-licencia-bar");
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "aviso-licencia-bar";
+        bar.style.cssText = "background:#fef08a;color:#713f12;border:1.5px solid #facc15;padding:9px 14px;border-radius:10px;margin-bottom:12px;font-weight:700;font-size:0.88rem;display:none;";
+        const pos = document.getElementById("view-pos");
+        if (pos) pos.prepend(bar);
+      }
+
+      let dias = Number(lic?.diasRestantes ?? lic?.dias_restantes ?? lic?.dias ?? NaN);
+      const fechaFin = lic?.fechaVencimiento || lic?.fecha_vencimiento || lic?.vencimiento || "";
+      if (isNaN(dias) && fechaFin) {
+        const ms = new Date(fechaFin).getTime() - Date.now();
+        if (!isNaN(ms)) dias = Math.ceil(ms / 86400000);
+      }
+
+      if (!isNaN(dias) && dias >= 0) {
+        bar.innerText = `⚠️ Tu licencia se vence en ${dias} ${dias === 1 ? "día" : "días"}.`;
+        bar.style.display = "block";
+      } else {
+        bar.style.display = "none";
+      }
+    }
+
     function obtenerEncabezadoTicket() {
       const def = {
         titulo: "SUPERMERCADO",
@@ -729,10 +762,13 @@
           localStorage.setItem("crm_api_url_" + CLIENTE_ID, API_URL);
         }
         localStorage.setItem("crm_licencia_cache_" + CLIENTE_ID, JSON.stringify(lic));
+        mostrarAvisoLicencia(lic);
         return lic;
       } catch (e) {
         const cache = localStorage.getItem("crm_licencia_cache_" + CLIENTE_ID);
-        return cache ? JSON.parse(cache) : { activo: true };
+        const licCache = cache ? JSON.parse(cache) : { activo: true };
+        mostrarAvisoLicencia(licCache);
+        return licCache;
       }
     }
 
@@ -756,7 +792,7 @@
     }
 
     function aplicarTasaBCV() {
-      if (usuarioActual.Rol !== "ADMIN") return alert("Solo el administrador puede actualizar tasas.");
+      if (!usuarioActual || usuarioActual.Rol !== "ADMIN") return alert("Solo el administrador puede actualizar tasas.");
       const sugerida = tasaBCVActual || "";
       const nuevaTasa = prompt(`La tasa mostrada (${sugerida} Bs/$) corresponde al último corte.\n\nSi deseas cobrar con la nueva tasa del lunes publicada en bcv.org.ve, escríbela aquí (ej: 928.55):`, sugerida);
       if (!nuevaTasa || isNaN(nuevaTasa) || Number(nuevaTasa) <= 0) return;
@@ -788,7 +824,7 @@
         }
       }
 
-      DB.tasas.forEach(t => tasasObj[t.Moneda] = Number(t.Tasa_Respecto_COP));
+      (DB.tasas || []).forEach(t => tasasObj[t.Moneda] = Number(t.Tasa_Respecto_COP));
       document.getElementById("cfg-usd").value = tasasObj.USD || 4200;
       document.getElementById("cfg-ves").value = tasasObj.VES || 3;
       cargarInputsEncabezado();
@@ -799,12 +835,13 @@
         selChg.innerHTML = listaU.map(u => `<option value="${u.Usuario}">${u.Usuario} (${u.Rol})</option>`).join("");
       }
 
-      renderPOS(DB.productos);
+      renderPOS(DB.productos || []);
       renderCarrito();
       renderTicketsEspera();
       renderInventario();
       renderGastos();
       renderArqueo();
+      renderTicketsRecientes();
       renderDevoluciones();
       renderEstadisticas();
       recalcularTotal();
@@ -813,12 +850,12 @@
     async function iniciarSesion() {
       const u = document.getElementById("log-user").value.trim();
       const p = document.getElementById("log-pass").value.trim();
-      const found = DB.usuarios.find(x => String(x.Usuario) === u && String(x.Clave) === p);
+      const found = (DB.usuarios || []).find(x => String(x.Usuario) === u && String(x.Clave) === p);
 
-      if (found || (u === "admin" && p === "1234" && DB.usuarios.length === 0)) {
+      if (found || (u === "admin" && p === "1234" && (!DB.usuarios || DB.usuarios.length === 0))) {
         document.getElementById("log-msg").innerText = "Verificando licencia...";
         const lic = await verificarLicenciaCliente();
-        if (!lic.activo) {
+        if (lic && lic.activo === false) {
           document.getElementById("log-msg").innerText = "⛔ " + (lic.mensaje || "Suscripción suspendida.");
           return;
         }
@@ -849,7 +886,7 @@
       document.getElementById("view-" + vista).classList.add("active");
       btn.classList.add("active");
       if (vista === "arqueo") renderArqueo();
-      if (vista === "tickets") renderDevoluciones();
+      if (vista === "tickets") { renderTicketsRecientes(); renderDevoluciones(); }
       if (vista === "config") cargarInputsEncabezado();
     }
 
@@ -1278,7 +1315,7 @@
     function imprimirTicket(v) {
       const h = obtenerEncabezadoTicket();
       const lineasExtra = h.lineas ? `<br>${h.lineas.replace(/\n/g, "<br>")}` : "";
-      const lineas = v.items.map(i => `${i.nombre}<br>${i.cantidad} x $${i.pUni} = $${Math.round(i.cantidad * i.pUni)}`).join("<br>");
+      const lineas = (v.items || []).map(i => `${i.nombre || i.Nombre}<br>${i.cantidad ?? i.Cantidad} x $${i.pUni ?? i.precioUnidad ?? 0} = $${Math.round((i.cantidad ?? i.Cantidad ?? 0) * (i.pUni ?? i.precioUnidad ?? 0))}`).join("<br>");
       document.getElementById("ticket-print").innerHTML = `
         <center><strong>${h.titulo}</strong>${lineasExtra}<br>Ticket: ${v.id}<br>${new Date(v.fecha).toLocaleString()}<br>Cajero: ${v.usuario}</center>
         <hr>${lineas}<hr>
@@ -1292,10 +1329,68 @@
       window.print();
     }
 
+    function extraerItemsVenta(v) {
+      if (!v || typeof v !== "object") return [];
+      const candidatos = [v.items, v.Items, v.Items_JSON, v.items_json, v.Productos, v.productos, v.Detalle, v.detalle];
+      for (const val of candidatos) {
+        if (Array.isArray(val) && val.length) return val;
+        if (typeof val === "string" && val.trim()) {
+          try {
+            const parsed = JSON.parse(val);
+            if (Array.isArray(parsed) && parsed.length) return parsed;
+          } catch (e) {}
+        }
+      }
+      for (const val of Object.values(v)) {
+        if (Array.isArray(val) && val.length && typeof val[0] === "object") return val;
+        if (typeof val === "string" && val.trim().startsWith("[")) {
+          try {
+            const parsed = JSON.parse(val);
+            if (Array.isArray(parsed) && parsed.length) return parsed;
+          } catch (e) {}
+        }
+      }
+      return [];
+    }
+
+    function renderTicketsRecientes() {
+      const tb = document.getElementById("tickets-recientes-table");
+      if (!tb) return;
+      const q = (document.getElementById("buscar-ticket-id")?.value || "").trim().toUpperCase();
+      const lista = (DB.ventas || []).slice().reverse().filter(v => {
+        if (!q) return true;
+        const id = String(v.ID_Venta || v.id || "").toUpperCase();
+        const usr = String(v.Usuario || v.usuario || "").toUpperCase();
+        return id.includes(q) || usr.includes(q);
+      }).slice(0, 40);
+
+      tb.innerHTML = lista.map(v => {
+        const id = v.ID_Venta || v.id;
+        return `
+          <tr>
+            <td><strong>${id}</strong></td>
+            <td>${new Date(v.Fecha || v.fecha).toLocaleString()}</td>
+            <td>${v.Usuario || v.usuario}</td>
+            <td>${v.Metodo_Pago || v.metodoPago || v.Moneda_Pago || v.moneda}</td>
+            <td><strong>$${Math.round(v.Total_COP || v.totalCOP || 0).toLocaleString()}</strong></td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn-sm" style="background:var(--accent); color:#000;" onclick="seleccionarTicketDevolucion('${id}')">↩️ Devolver / Ver</button>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No hay tickets registrados</td></tr>`;
+    }
+
+    function seleccionarTicketDevolucion(id) {
+      document.getElementById("buscar-ticket-id").value = id;
+      buscarTicketAnterior();
+      document.getElementById("ticket-resultado").scrollIntoView({ behavior: "smooth" });
+    }
+
     function buscarTicketAnterior() {
       const idBuscado = document.getElementById("buscar-ticket-id").value.trim().toUpperCase();
       const cont = document.getElementById("ticket-resultado");
-      if (!idBuscado) return alert("Ingresa el ID del ticket.");
+      if (!idBuscado) return alert("Ingresa o selecciona el ID del ticket.");
 
       const v = (DB.ventas || []).find(x => String(x.ID_Venta || x.id).toUpperCase() === idBuscado);
       if (!v) {
@@ -1304,31 +1399,31 @@
       }
 
       ticketConsultado = v;
-      let items = [];
-      try {
-        items = typeof v.Items_JSON === "string" ? JSON.parse(v.Items_JSON) : (v.items || []);
-      } catch (e) { items = []; }
+      const items = extraerItemsVenta(v);
 
       cont.innerHTML = `
         <div class="ticket-detalle-card">
           <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
             <div>
               <strong>Ticket: ${v.ID_Venta || v.id}</strong> | Fecha: ${new Date(v.Fecha || v.fecha).toLocaleString()}<br>
-              Cajero: ${v.Usuario || v.usuario} | Pago: ${v.Metodo_Pago || v.metodoPago || v.Moneda_Pago || v.moneda} | Total: <strong>$${Math.round(v.Total_COP || v.totalCOP).toLocaleString()} COP</strong>
+              Cajero: ${v.Usuario || v.usuario} | Pago: ${v.Metodo_Pago || v.metodoPago || v.Moneda_Pago || v.moneda} | Total: <strong>$${Math.round(v.Total_COP || v.totalCOP || 0).toLocaleString()} COP</strong>
             </div>
-            <button type="button" class="btn-sm btn-dark" onclick="reimprimirTicketConsultado()">🖨️ Reimprimir</button>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn-sm btn-dark" onclick="reimprimirTicketConsultado()">🖨️ Reimprimir</button>
+              <button type="button" class="btn-sm btn-red" onclick="document.getElementById('ticket-resultado').innerHTML=''; ticketConsultado=null;">✖ Cerrar</button>
+            </div>
           </div>
           <table style="margin-top:10px;">
             <thead><tr><th>Producto</th><th>Cant. Vendida</th><th>Precio Unit.</th><th>Cant. a Devolver</th></tr></thead>
             <tbody>
-              ${items.map((it, i) => `
+              ${items.length ? items.map((it, i) => `
                 <tr>
-                  <td>${it.nombre} (${it.codigo})</td>
-                  <td>${it.cantidad}</td>
-                  <td>$${Number(it.pUni || 0).toLocaleString()}</td>
-                  <td><input type="number" step="any" min="0" max="${it.cantidad}" value="0" id="dev-cant-${i}" style="width:80px; padding:4px;"></td>
+                  <td>${it.nombre || it.Nombre || ""} (${it.codigo || it.Codigo || ""})</td>
+                  <td>${it.cantidad ?? it.Cantidad ?? 0}</td>
+                  <td>$${Number(it.pUni ?? it.precioUnidad ?? it.Precio_Unidad_COP ?? 0).toLocaleString()}</td>
+                  <td><input type="number" step="any" min="0" max="${it.cantidad ?? it.Cantidad ?? 0}" value="0" id="dev-cant-${i}" style="width:80px; padding:4px;"></td>
                 </tr>
-              `).join("")}
+              `).join("") : `<tr><td colspan="4" style="color:var(--red);text-align:center;">Sin detalle de productos en este ticket</td></tr>`}
             </tbody>
           </table>
           <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
@@ -1341,18 +1436,11 @@
 
     function reimprimirTicketConsultado() {
       if (!ticketConsultado) return;
-      let items = [];
-      try {
-        items = typeof ticketConsultado.Items_JSON === "string"
-          ? JSON.parse(ticketConsultado.Items_JSON)
-          : (ticketConsultado.items || []);
-      } catch (e) { items = []; }
-
       imprimirTicket({
         id: ticketConsultado.ID_Venta || ticketConsultado.id,
         fecha: ticketConsultado.Fecha || ticketConsultado.fecha,
         usuario: ticketConsultado.Usuario || ticketConsultado.usuario,
-        items: items,
+        items: extraerItemsVenta(ticketConsultado),
         subtotal: ticketConsultado.Subtotal_COP || ticketConsultado.subtotal || 0,
         ajuste: ticketConsultado.Ajuste_COP || ticketConsultado.ajuste || 0,
         metodoPago: ticketConsultado.Metodo_Pago || ticketConsultado.metodoPago || "",
@@ -1365,22 +1453,20 @@
 
     async function procesarDevolucionTicket() {
       if (!ticketConsultado) return;
-      let items = [];
-      try {
-        items = typeof ticketConsultado.Items_JSON === "string"
-          ? JSON.parse(ticketConsultado.Items_JSON)
-          : (ticketConsultado.items || []);
-      } catch (e) { items = []; }
+      const items = extraerItemsVenta(ticketConsultado);
 
       const itemsDevueltos = [];
       let montoDevueltoCOP = 0;
 
       items.forEach((it, i) => {
+        const cantVend = Number(it.cantidad ?? it.Cantidad ?? 0);
         const cantDev = Number(document.getElementById(`dev-cant-${i}`)?.value || 0);
-        if (cantDev > 0 && cantDev <= Number(it.cantidad)) {
-          const aplicaMayor = it.tipo === "MAYORISTA" && Number(it.cantidad) >= Number(it.minMay);
-          const precioUnit = aplicaMayor ? Number(it.pMay) : Number(it.pUni);
-          itemsDevueltos.push({ codigo: it.codigo, nombre: it.nombre, cantidad: cantDev });
+        if (cantDev > 0 && cantDev <= cantVend) {
+          const aplicaMayor = (it.tipo || it.Tipo) === "MAYORISTA" && cantVend >= Number(it.minMay ?? it.Min_Mayorista ?? 999999);
+          const pUni = Number(it.pUni ?? it.precioUnidad ?? it.Precio_Unidad_COP ?? 0);
+          const pMay = Number(it.pMay ?? it.precioMayor ?? it.Precio_Mayorista_COP ?? pUni);
+          const precioUnit = aplicaMayor ? pMay : pUni;
+          itemsDevueltos.push({ codigo: it.codigo || it.Codigo, nombre: it.nombre || it.Nombre, cantidad: cantDev });
           montoDevueltoCOP += precioUnit * cantDev;
         }
       });
@@ -1732,7 +1818,7 @@
 
     function renderInventario() {
       const filtro = (document.getElementById("inv-search")?.value || "").toLowerCase().trim();
-      const lista = DB.productos.filter(p =>
+      const lista = (DB.productos || []).filter(p =>
         String(p.Nombre).toLowerCase().includes(filtro) || String(p.Codigo).toLowerCase().includes(filtro)
       );
 
